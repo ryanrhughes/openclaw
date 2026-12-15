@@ -53,6 +53,7 @@ export type McpRequestOptions = {
 };
 
 export type SessionMcpRequesterScope = {
+  requesterKind?: "gateway-profile";
   requesterSenderId: string;
   agentAccountId?: string;
   messageChannel?: string;
@@ -127,6 +128,7 @@ export type SessionMcpRuntimeManager = {
     cfg?: OpenClawConfig;
     manifestRegistry?: Pick<PluginManifestRegistry, "plugins">;
     requesterSenderId?: string | null;
+    requesterKind?: SessionMcpRequesterScope["requesterKind"];
     assertRequesterCurrent?: () => void;
     agentAccountId?: string | null;
     messageChannel?: string | null;

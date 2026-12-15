@@ -73,7 +73,9 @@ export function requesterMcpOAuthIdentity(
 ): McpOAuthIdentity {
   const operator = operatorMcpOAuthIdentity(serverName, serverUrl);
   const requesterHash = sha256Hex(
-    `${scope.messageChannel ?? ""}\0${scope.agentAccountId ?? ""}\0${scope.requesterSenderId}`,
+    scope.requesterKind === "gateway-profile"
+      ? `gateway-profile\0${scope.requesterSenderId}`
+      : `${scope.messageChannel ?? ""}\0${scope.agentAccountId ?? ""}\0${scope.requesterSenderId}`,
   );
   return {
     ...operator,

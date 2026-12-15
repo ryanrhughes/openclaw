@@ -364,6 +364,7 @@ export function redactMcpServersForFingerprint(
 }
 
 export function buildMcpRequesterRuntimeCacheKey(params: {
+  requesterKind?: "gateway-profile";
   sessionId: string;
   messageChannel?: string | null;
   agentAccountId?: string | null;
@@ -373,6 +374,7 @@ export function buildMcpRequesterRuntimeCacheKey(params: {
     sessionId: params.sessionId,
     messageChannel: normalizeOptionalString(params.messageChannel) ?? "",
     agentAccountId: normalizeOptionalString(params.agentAccountId) ?? "",
+    requesterKind: params.requesterKind,
     requesterSenderId: params.requesterSenderId,
   });
 }

@@ -653,6 +653,7 @@ it.each([
       readMcpOAuthCredentialsStatus(
         requesterMcpOAuthIdentity(SERVER, accounts.url, {
           requesterSenderId: carolProfileId,
+          requesterKind: "gateway-profile",
           messageChannel: "webchat",
         }),
       ),
@@ -723,6 +724,7 @@ it.each(["direct", "dispatch_action", "code-mode", "direct-no-search"] as const)
       seedMcpOAuthStoreForTest(
         requesterMcpOAuthIdentity(SERVER, accounts.url, {
           requesterSenderId: profile.id,
+          requesterKind: "gateway-profile",
           messageChannel: "webchat",
         }).storeKey,
         {

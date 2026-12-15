@@ -88,6 +88,7 @@ export function profileMcpRequesterScope(requester: WebchatMcpRequester) {
   return {
     sessionId: requester.sessionId,
     requesterSenderId: requester.requesterSenderId,
+    requesterKind: "gateway-profile" as const,
     agentAccountId: undefined,
     messageChannel: INTERNAL_MESSAGE_CHANNEL,
   };

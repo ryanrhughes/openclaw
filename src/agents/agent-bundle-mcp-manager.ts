@@ -312,6 +312,7 @@ export function createSessionMcpRuntimeManager(opts: SessionMcpRuntimeManagerOpt
       redactConnectionServerNames: resolverRequesterNameSet,
     }).fingerprint;
     const requesterScope = {
+      ...(params.requesterKind ? { requesterKind: params.requesterKind } : {}),
       requesterSenderId: params.requesterSenderId,
       ...(agentAccountId ? { agentAccountId } : {}),
       ...(messageChannel ? { messageChannel } : {}),
