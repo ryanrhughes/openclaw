@@ -76,6 +76,11 @@ import { broadcastChatMetadataChanged } from "../server-chat-metadata-lifecycle.
 import { holdGatewayPolicyResponse } from "../server/ws-policy-close.js";
 import { SessionMutationAuthorizationChangedError } from "../session-mutation-authorization-error.js";
 import {
+  applySessionProfilePreferenceChanges,
+  GATEWAY_DEFAULT_VISIBILITY_PREFERENCE,
+  resolveGatewayDefaultSessionVisibility,
+} from "../session-profile-preferences.js";
+import {
   authenticatedProfileUnavailableError,
   isGatewayClientProfilePending,
 } from "./gateway-client-identity.js";
@@ -446,6 +451,11 @@ export const usersHandlers: GatewayRequestHandlers = {
         return;
       }
       const entries = preferences.entries;
+      if (params.keys?.includes(GATEWAY_DEFAULT_VISIBILITY_PREFERENCE)) {
+        entries[GATEWAY_DEFAULT_VISIBILITY_PREFERENCE] = resolveGatewayDefaultSessionVisibility(
+          context.getRuntimeConfig(),
+        );
+      }
       if (Object.hasOwn(entries, GIT_COAUTHOR_ORGANIZATION_PREFERENCE_KEY)) {
         const auth = context.getRuntimeConfig().gateway?.auth;
         const policy =
@@ -475,6 +485,10 @@ export const usersHandlers: GatewayRequestHandlers = {
   "users.prefs.set": async (options) => {
     const { client, context, params, respond } = options;
     if (!assertValidParams(params, validateUsersPrefsSetParams, "users.prefs.set", respond)) {
+      return;
+    }
+    if (Object.hasOwn(params.entries, GATEWAY_DEFAULT_VISIBILITY_PREFERENCE)) {
+      respondError(respond, ErrorCodes.INVALID_REQUEST, "Gateway defaults are read-only.");
       return;
     }
     const profileId = client?.authenticatedUserProfile?.profileId ?? "";
@@ -550,6 +564,7 @@ export const usersHandlers: GatewayRequestHandlers = {
         );
         return;
       }
+      applySessionProfilePreferenceChanges(result.value.profileId, params.entries);
       respond(true, { status: "ok" }, undefined);
       publishUserPreferencesChanged(context, result.value.profileId, Object.keys(params.entries));
     } catch (error) {

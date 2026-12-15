@@ -258,7 +258,7 @@ it.each(["draft", "incognito"] as const)("enforces %s suggestion and typing priv
     }
     const request = requests(
       key,
-      incognito ? client("owner", "Owner") : client("member", "Member"),
+      incognito ? client("owner", "Owner") : client("outsider", "Outsider"),
     );
     const expectHidden = (result: Awaited<ReturnType<typeof call>>) => {
       expect(result.responses[0]).toMatchObject([
@@ -293,6 +293,14 @@ it.each(["draft", "incognito"] as const)("enforces %s suggestion and typing priv
       expect(listed.responses[0]?.[1]).toMatchObject({ role, suggestions: [{ id, text: id }] });
     }
     if (!incognito) {
+      const invited = requests(key, client("member", "Member"));
+      expect((await invited("session.suggestions.list")).responses[0]?.[1]).toMatchObject({
+        role: "member",
+      });
+      expect(
+        (await invited("session.suggestions.resolve", { id, resolution: "dismiss" }))
+          .responses[0]?.[0],
+      ).toBe(false);
       return;
     }
     mocks.presence = ["admin", "other-admin"].map((profileId) => ({
@@ -585,18 +593,14 @@ it("uses stored invited levels for suggestions and typing independent of public 
           watchedSessions: [key],
         }));
         const request = requests(key, client("member", "Member"), context(vi.fn(), cfg));
-        const allowed = visibility !== "draft" && access !== "read";
+        const allowed = access !== "read";
         expect(
           (await request("session.suggestions.add", { text: "Level-bound suggestion" }))
             .responses[0]?.[0],
           `${visibility}/${access}`,
         ).toBe(allowed);
         const typing = await request("session.typing", { sessionId: "session-main", typing: true });
-        if (visibility === "draft") {
-          expect(typing.responses[0]?.[0]).toBe(false);
-        } else {
-          expect(typing.responses[0]?.[1]).toMatchObject({ broadcast: allowed });
-        }
+        expect(typing.responses[0]?.[1]).toMatchObject({ broadcast: allowed });
       }
     }
   }));

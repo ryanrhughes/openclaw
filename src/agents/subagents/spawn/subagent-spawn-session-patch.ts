@@ -6,8 +6,10 @@ import {
   type SessionActorStorageBinding,
 } from "../../../config/sessions/session-actor-storage-binding.js";
 import {
+  attributeDelegatedSessionCreator,
   buildSessionCreationStamp,
   inheritSessionGitContributorProfileIds,
+  sessionCreatorProfileId,
 } from "../../../config/sessions/session-entry-provenance.js";
 import {
   sessionEntryCommitGuardOptions,
@@ -171,6 +173,10 @@ export async function createInitialSubagentSession(input: {
           const parentTarget = params.parentTarget;
           // Request preparation joined participant writes and captured this complete row.
           const parentEntry = parentTarget.store[parentTarget.canonicalKey];
+          const privateCreator =
+            parentEntry?.visibility === "draft"
+              ? sessionCreatorProfileId(parentEntry.createdActor)
+              : undefined;
           const toolUsageRankingSeed =
             params.cfg.agents?.defaults?.experimental?.usageRankedToolIndex === true && parentEntry
               ? (getSessionToolUsageRanking(parentEntry.sessionId) ??
@@ -342,7 +348,13 @@ export async function createInitialSubagentSession(input: {
                   ...(toolUsageRankingSeed ? { toolUsageRankingSeed } : {}),
                   // Stamp after all request patches so model input cannot create a grant.
                   ...parentLineage,
-                  ...(parentEntry?.visibility === "draft" ? { visibility: "draft" as const } : {}),
+                  ...(parentEntry?.visibility === "draft"
+                    ? {
+                        visibility: "draft" as const,
+                        privateAccessRoot:
+                          parentEntry.privateAccessRoot ?? params.requesterInternalKey,
+                      }
+                    : {}),
                   ...(parentEntry?.skillLibrarySelections
                     ? {
                         // Committed pins belong to the admitted turn, even if the parent refreshes.
@@ -352,6 +364,14 @@ export async function createInitialSubagentSession(input: {
                   ...buildSessionCreationStamp({
                     via: "spawn",
                     ...params.creationPolicy,
+                    ...(privateCreator
+                      ? {
+                          actor: attributeDelegatedSessionCreator(
+                            params.creationPolicy.actor,
+                            privateCreator,
+                          ),
+                        }
+                      : {}),
                     ...(!params.incognito
                       ? {
                           inheritedGitContributorProfileIds: inheritSessionGitContributorProfileIds(

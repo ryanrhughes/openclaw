@@ -21,6 +21,7 @@ import { invalidateOperatorRolePolicy } from "./operator-role-policy.js";
 import type { GatewayBroadcastOpts } from "./server-broadcast-types.js";
 import { GatewayClientRegistry } from "./server/client-registry.js";
 import type { GatewayWsClient } from "./server/ws-types.js";
+import { applySessionProfilePreferenceChanges } from "./session-profile-preferences.js";
 import {
   createTestProjection,
   holdForeground,
@@ -929,6 +930,7 @@ describe("event Web Push classification", () => {
 
     it.each([
       "eligible admin",
+      "private hidden",
       "device downgrade",
       "profile downgrade",
       "missing role policy",
@@ -958,6 +960,9 @@ describe("event Web Push classification", () => {
           const owner = ensureProfileForEmail("draft-owner@example.test");
           const recipient = ensureProfileForEmail("draft-admin@example.test");
           setUserProfileRole(recipient.id, "admin");
+          applySessionProfilePreferenceChanges(recipient.id, {
+            "sessions.showOthersPrivate": scenario !== "private hidden",
+          });
           let cfg: OpenClawConfig = {
             gateway: {
               roles: {

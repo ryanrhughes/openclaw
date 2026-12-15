@@ -247,14 +247,13 @@ function readOverviewEntries(
 
 /**
  * Keys of `stored` the viewer's session boundary shows, by the session filter's rule
- * (`createProfileSessionEntryFilter`): never incognito; its own sessions; others' non-draft
- * sessions under a cap that shares them, and under `invited` only the sessions it joined.
+ * (`createProfileSessionEntryFilter`). Inherited invitations need the Gateway's root projection.
  */
 function readVisibleOverviewKeys(
   db: EngineConnection,
   stored: ReadonlyMap<string, OverviewEntry>,
   viewer: UsageOverviewSqlViewer,
-): Set<string> {
+): Set<string> | undefined {
   const creatorIds = new Set(viewer.creatorIds);
   const keys = [...stored.keys()].filter((key) => !isIncognitoSessionKey(key));
   const rows = runStatement(
@@ -262,10 +261,10 @@ function readVisibleOverviewKeys(
     /* kysely-allow-raw: visibility facts of the range's session rows, by primary key. */
     sql<{ session_key: string; entry_json: string; member: number }>`SELECT n.session_key,
       n.entry_json, ${
-        viewer.sessionCap === "invited"
-          ? sql`EXISTS (SELECT 1 FROM session_members m WHERE m.session_key = n.session_key
+        viewer.sessionCap === "none"
+          ? sql`0`
+          : sql`EXISTS (SELECT 1 FROM session_members m WHERE m.session_key = n.session_key
             AND m.identity_id IN ${sqliteStringSet(viewer.creatorIds)})`
-          : sql`1`
       } AS member
       FROM session_nodes n WHERE n.session_key IN ${sqliteStringSet(keys)}`,
   );
@@ -275,10 +274,14 @@ function readVisibleOverviewKeys(
     if (!isRecord(entry) || entry.incognito === true) {
       continue;
     }
+    if (entry.visibility === "draft" && entry.privateAccessRoot) {
+      return undefined;
+    }
     const creator = sessionCreatorProfileId(stored.get(row.session_key)!.createdActor);
     if (
       (creator !== undefined && creatorIds.has(creator)) ||
-      (viewer.sessionCap !== "none" && row.member === 1 && entry.visibility !== "draft")
+      (viewer.sessionCap !== "none" &&
+        (row.member === 1 || (viewer.sessionCap !== "invited" && entry.visibility !== "draft")))
     ) {
       visible.add(row.session_key);
     }
@@ -372,6 +375,9 @@ function readUsageOverviewSqlInDatabase(
   // A restricted view resolves each session among the rows it may see, as the session filter
   // does: aliases sharing a session id (a cron job and its run) settle on the visible one.
   const visible = params.viewer && readVisibleOverviewKeys(db, stored, params.viewer);
+  if (params.viewer && !visible) {
+    return "private-sessions";
+  }
   const store = Object.fromEntries(
     visible ? [...stored].filter(([key]) => visible.has(key)) : stored,
   );

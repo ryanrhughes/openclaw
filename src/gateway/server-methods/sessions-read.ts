@@ -30,7 +30,7 @@ import {
   parseAgentSessionKey,
 } from "../../routing/session-key.js";
 import { errorShapeFromError } from "../error-shape.js";
-import { hasOperatorBoundary, operatorSessionCap } from "../operator-role-policy.js";
+import { operatorSessionCap } from "../operator-role-policy.js";
 import { readSessionMemberProfile } from "../session-member-profile.js";
 import { SessionMutationAuthorizationChangedError } from "../session-mutation-authorization-error.js";
 import { resolveRequestedSessionAgentId as resolveRequestedGlobalAgentId } from "../session-request-agent.js";
@@ -144,13 +144,15 @@ export const sessionReadHandlers: GatewayRequestHandlers = {
       const { agentId, configured, requestedAgentId, sessionKeys } = scope;
       const restrictIncognito =
         Boolean(gatewayClientSessionCreator(client)) && !isGatewayAdmin(client);
-      const restrictRoleVisibility =
-        hasOperatorBoundary(client, policyConfig) &&
-        Boolean(createSessionListEntryFilter({ client, cfg: policyConfig }));
+      const restrictRoleVisibility = Boolean(
+        createSessionListEntryFilter({ client, cfg: policyConfig, discovery: true }),
+      );
       const membershipProjection =
         operatorSessionCap(client, policyConfig) === "invited"
           ? requireSessionRowProjection(context)
-          : undefined;
+          : restrictRoleVisibility
+            ? getSessionRowProjection(context)
+            : undefined;
       if (membershipProjection) {
         await membershipProjection.prepareSelection();
         await membershipProjection.prepareMembership();
@@ -208,9 +210,11 @@ export const sessionReadHandlers: GatewayRequestHandlers = {
       return () => {
         const currentPolicyConfig =
           context.getCommittedRuntimeConfig?.() ?? context.getRuntimeConfig();
-        const roleVisibilityFilter = hasOperatorBoundary(client, currentPolicyConfig)
-          ? createSessionListEntryFilter({ client, cfg: currentPolicyConfig })
-          : undefined;
+        const roleVisibilityFilter = createSessionListEntryFilter({
+          client,
+          cfg: currentPolicyConfig,
+          discovery: true,
+        });
         const entries = new Map<string, SessionEntry>();
         // Role checks need one canonical metadata row. Unrestricted retired-store
         // searches retain copied-transcript deduplication below.
@@ -487,13 +491,11 @@ export const sessionReadHandlers: GatewayRequestHandlers = {
               return undefined;
             }
             const current = read.describe({ key, agentId: currentAgent.agentId });
-            const visibilityFilter = hasOperatorBoundary(client, policyConfig)
-              ? createSessionListEntryFilter({
-                  client,
-                  cfg: policyConfig,
-                  membership: current?.membership,
-                })
-              : undefined;
+            const visibilityFilter = createSessionListEntryFilter({
+              client,
+              cfg: policyConfig,
+              membership: current?.membership,
+            });
             return current?.entry.sessionId &&
               visibilityFilter?.(current.key, current.entry) !== false
               ? current
@@ -549,13 +551,11 @@ export const sessionReadHandlers: GatewayRequestHandlers = {
                   previous.record,
                 )
               : undefined;
-            const visibilityFilter = hasOperatorBoundary(client, policyConfig)
-              ? createSessionListEntryFilter({
-                  client,
-                  cfg: policyConfig,
-                  membership: current?.membership,
-                })
-              : undefined;
+            const visibilityFilter = createSessionListEntryFilter({
+              client,
+              cfg: policyConfig,
+              membership: current?.membership,
+            });
             if (
               !current ||
               current.agentId !== previous.record.agentId ||

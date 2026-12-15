@@ -896,9 +896,8 @@ it.for([
           change === "membership" || change === "rollback" ? 1 : 2,
         );
         expect(facts.membership.has("requester")).toBe(change !== "membership");
-        expect(harness.authorize(facts) === null).toBe(
-          change === "worker-metadata" || change === "rollback",
-        );
+        expect(facts.target.entry.visibility).toBe(change === "visibility" ? "draft" : "read-only");
+        expect(harness.authorize(facts) === null).toBe(change !== "membership");
       });
       read.release();
       expect(() => read.readCurrent(cfg)).toThrow(unavailableMessage);

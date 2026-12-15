@@ -207,7 +207,9 @@ export class SessionParticipationTracker {
         params.session.sharingRole !== "admin"
           ? params.session.invitedAccess !== "send"
           : params.session.visibility === "draft"
-            ? params.session.sharingRole !== "admin" && params.session.sharingRole !== "owner"
+            ? params.session.sharingRole !== "admin" &&
+              params.session.sharingRole !== "owner" &&
+              params.session.sharingRole !== "member"
             : params.session.visibility !== undefined &&
               params.session.visibility !== "shared" &&
               params.session.sharingRole === "viewer";

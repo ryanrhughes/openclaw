@@ -19,6 +19,7 @@ import {
 import { hasGatewayOperatorAccessPolicies } from "../../operator-access-policy.js";
 import { isNamedOperatorRoleEnforcementEnabled } from "../../operator-role-enforcement.js";
 import { WEBSOCKET_OPEN_READY_STATE } from "../../server-constants.js";
+import { loadSessionProfilePreferences } from "../../session-profile-preferences.js";
 import { syncTrustedProxyGitCoauthor } from "../../trusted-proxy-git-coauthor.js";
 import { formatForLog } from "../../ws-log.js";
 import type { GatewayWsClient } from "../ws-types.js";
@@ -174,6 +175,13 @@ async function resolveAuthenticatedProfile(
   }
   const projectionStartedAt = performance.now();
   const { id, displayName, avatarRevision, hasAvatar } = authority.display;
+  await Promise.race([
+    loadSessionProfilePreferences(id).catch(() => undefined),
+    new Promise<void>((resolve) => {
+      setTimeout(resolve, 500).unref();
+    }),
+  ]);
+  assertCurrent?.();
   const prepared = {
     profile: { profileId: id, displayName, avatarRevision, hasAvatar, updatedAt },
     authority,

@@ -122,7 +122,7 @@ export async function withCurrentSessionListRows<T>(
         }
         return (
           !presentation.authorizeDescription(query) &&
-          presentation.sharing.canReadTarget(presentation.target(query)!)
+          presentation.sharing.canDiscoverTarget(presentation.target(query)!)
         );
       });
       return consume(visible);

@@ -98,10 +98,10 @@ it("filters event recipients by draft ownership, suggestion participation, and r
         "draft",
         [
           [client({ user: "owner" }), "session.typing", true],
-          [client({ user: "member" }), "session.typing", false],
+          [client({ user: "member" }), "session.typing", true],
           [client({ user: "viewer" }), "session.typing", false],
-          [client({ user: "member" }), "session.message", false],
-          [client({ user: "admin", scopes: ["operator.admin"] }), "session.typing", true],
+          [client({ user: "member" }), "session.message", true],
+          [client({ user: "admin", scopes: ["operator.admin"] }), "session.typing", false],
           [client({}), "session.typing", false],
         ],
       ],

@@ -147,8 +147,8 @@ export function createPresenceRecipientProjection(params: {
         const canRead =
           target &&
           ("storePath" in target
-            ? sharing.canReadTarget(target)
-            : (sharing.entryFilter?.(target.canonicalKey, target.entry) ?? true));
+            ? sharing.canDiscoverTarget(target)
+            : (sharing.discoveryFilter?.(target.canonicalKey, target.entry) ?? true));
         if (canRead) {
           visible.add(sessionKey);
           indexes.push(index);

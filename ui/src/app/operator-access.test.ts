@@ -102,7 +102,7 @@ describe("canReactToSession", () => {
     ["owner", "shared", undefined, true],
     ["admin", "draft", "write", true],
     ["owner", "draft", "view", true],
-    ["member", "draft", undefined, false],
+    ["member", "draft", undefined, true],
     ["member", "read-only", "view", true],
     ["viewer", "shared", undefined, true],
     ["viewer", "shared", "write", true],

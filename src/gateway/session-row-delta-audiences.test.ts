@@ -359,7 +359,8 @@ it.each(["direct", "lifecycle", "agent", "summary"])("shares %s envelopes", asyn
         }
         if (
           Array.isArray(value) &&
-          value.length === 11 &&
+          value.length === 12 &&
+          typeof value[6] === "boolean" &&
           isRecord(value[0]) &&
           value[0].kind === "operator"
         ) {

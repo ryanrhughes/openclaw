@@ -267,7 +267,7 @@ export function prepareProjectedSessionPresentation(
 ) {
   let activeRuns = sharedActiveRuns;
   const { cfg, policyConfig, rowContext, presentFastMode, publicationState, sharing } = recipient;
-  const entryFilter = client === undefined ? undefined : sharing.entryFilter;
+  const entryFilter = client === undefined ? undefined : sharing.discoveryFilter;
   const models =
     client === undefined
       ? undefined
@@ -320,7 +320,7 @@ export function prepareProjectedSessionPresentation(
   const readLinkedEntry = prepareLinkedSessionEntryFilter(
     projection,
     entryFilter,
-    sharing.sessionCap === "invited" ? sharing.identity?.id : undefined,
+    sharing.identity?.id,
   );
   const canReadLinkedEntry: typeof readLinkedEntry = (key, entry, agentId, storePath) => {
     const owner = agentId ? undefined : resolveRequestedSessionAgentId(cfg, key, undefined, "read");
@@ -495,7 +495,7 @@ export function prepareProjectedSessionPresentation(
     requireReadable?: "readable",
   ): GatewaySessionRow | null => {
     const readableTarget = requireReadable ? sharingTarget(record) : undefined;
-    if (readableTarget && !sharing.canReadTarget(readableTarget)) {
+    if (readableTarget && !sharing.canDiscoverTarget(readableTarget)) {
       return null;
     }
     const yieldWait = readSessionRowYieldWait(
@@ -813,7 +813,7 @@ export function prepareProjectedSessionPresentation(
         view.partitions = undefined;
       }
       if (!view.selection) {
-        view.invited = entryFilter !== undefined && sharing.sessionCap === "invited";
+        view.invited = entryFilter !== undefined && sharing.identity !== undefined;
         const { entries, ownerSessionProfiles, ...facets } = select(
           publicationState?.lists.partitions(view),
           view.invited,

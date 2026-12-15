@@ -932,6 +932,7 @@ it("sums an operator's view in SQL by the session filter's rule, deleted session
           ["bob-own", bob.id, 80, "shared"],
           ["bob-gone", bob.id, 7, "shared"],
           ["bob-draft", bob.id, 9, "draft"],
+          ["bob-invited-draft", bob.id, 31, "draft"],
           ["ada-reset", ada.id, 11, "shared"],
         ] as const;
         const entries = new Map<string, Pick<SessionEntry, "createdActor" | "visibility">>();
@@ -963,8 +964,10 @@ it("sums an operator's view in SQL by the session filter's rule, deleted session
             messages: [{ message: usageMessage(total, at, total / 1000), now: at }],
           });
         }
-        // Ada joined Bob's shared session.
-        await addSessionMember(scopeOf("bob-shared"), { identityId: ada.id, addedBy: bob.id });
+        const joined = new Set(["bob-shared", "bob-invited-draft"]);
+        for (const id of joined) {
+          await addSessionMember(scopeOf(id), { identityId: ada.id, addedBy: bob.id });
+        }
         // A cron run that shares ada-1's session id, newer and owned by no viewer: each view
         // resolves the session among the rows it may see.
         const cronRun = "agent:main:cron:nightly:run:ada-1";
@@ -1027,6 +1030,7 @@ it("sums an operator's view in SQL by the session filter's rule, deleted session
           { name: "ada invited", profile: ada.id, role: "invited" },
           { name: "bob invited", profile: bob.id, role: "invited" },
           { name: "bob view", profile: bob.id, role: "view" },
+          { name: "ada view", profile: ada.id, role: "view" },
           { name: "admin", profile: undefined, role: "invited" },
         ] as const;
         try {
@@ -1048,7 +1052,7 @@ it("sums an operator's view in SQL by the session filter's rule, deleted session
                   filter(
                     key(sessionId),
                     entries.get(sessionId)!,
-                    sessionId === "bob-shared" && boundary.profile === ada.id,
+                    joined.has(sessionId) && boundary.profile === ada.id,
                   ),
               )
               .map(([sessionId]) =>
@@ -1096,10 +1100,11 @@ it("sums an operator's view in SQL by the session filter's rule, deleted session
           // shared session sees them unless they were drafts or their visibility is unknown, an
           // invited viewer does not.
           const totals = {
-            "ada invited": 10 + 20 + 3 + 40 + 13,
-            "bob invited": 40 + 80 + 7 + 9,
-            "bob view": 10 + 20 + 40 + 80 + 7 + 9 + 13,
-            admin: 10 + 20 + 5 + 3 + 40 + 80 + 7 + 9 + 13,
+            "ada invited": 10 + 20 + 3 + 40 + 31 + 13,
+            "bob invited": 40 + 80 + 7 + 9 + 31,
+            "bob view": 10 + 20 + 40 + 80 + 7 + 9 + 31 + 13,
+            "ada view": 10 + 20 + 3 + 40 + 80 + 7 + 31 + 13,
+            admin: 10 + 20 + 5 + 3 + 40 + 80 + 7 + 9 + 31 + 13,
           };
           for (const boundary of boundaries) {
             asRole(boundary.role);

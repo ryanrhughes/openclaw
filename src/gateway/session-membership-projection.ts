@@ -14,6 +14,10 @@ import { withSessionHistoryWorkerDatabases } from "../config/sessions/session-tr
 import type { SessionRowChange } from "../sessions/session-row-changes.js";
 import { notifyListeners } from "../shared/listeners.js";
 import { retainOpenClawAgentDatabaseReadCandidates } from "../state/openclaw-agent-db.js";
+import {
+  publishPrivateRootMembership,
+  type RootMembership,
+} from "./session-membership-snapshot.js";
 
 type SessionMembershipProjectionTarget = {
   agentId: string;
@@ -423,8 +427,25 @@ export function createSessionMembershipProjection(options: { env?: NodeJS.Proces
       !disposed && store && !store.initial && !store.all && !store.dirty.has(sessionKey),
     );
   }
+  const rootMembership: RootMembership = (key) => {
+    let members: readonly string[] | undefined;
+    for (const store of stores.values()) {
+      if (disposed || store.initial || store.all || store.dirty.has(key)) {
+        return undefined;
+      }
+      const fact = store.facts.get(key);
+      if (fact) {
+        if (members) {
+          return undefined;
+        }
+        members = fact[2];
+      }
+    }
+    return members;
+  };
   return {
     updateTargets,
+    rootMembership,
     invalidate,
     onMembershipChange(this: void, listener: (sessionKey?: string) => void) {
       listeners.add(listener);
@@ -523,4 +544,10 @@ export function createSessionMembershipProjection(options: { env?: NodeJS.Proces
       groups = undefined;
     },
   };
+}
+
+export function createPublishedSessionMembershipProjection() {
+  const projection = createSessionMembershipProjection();
+  publishPrivateRootMembership(projection.rootMembership);
+  return projection;
 }

@@ -16,7 +16,10 @@ import {
 import * as publications from "../config/sessions/session-accessor.sqlite-entry-worker-publication.js";
 import { retainSessionEntryWorkerPublication } from "../config/sessions/session-accessor.sqlite-entry-worker-publication.js";
 import { setCanonicalSqliteSessionMainKey } from "../config/sessions/session-canonical-key.js";
-import { addSessionMember } from "../config/sessions/session-sharing-store.native.js";
+import {
+  addSessionMember,
+  removeSessionMember,
+} from "../config/sessions/session-sharing-store.native.js";
 import type { SessionEntry } from "../config/sessions/types.js";
 import type { EngineConnection } from "../infra/sql-connection.js";
 import { readOpenClawAgentDatabaseIdentity } from "../state/openclaw-agent-db-identity.js";
@@ -384,7 +387,7 @@ it.each([false, true])(
   (resident) =>
     withSharingState(async ({ seed, materialize, refresh }) => {
       const sessionKey = "agent:main:committed-authorization";
-      const { scope, shared, capture } = seed(sessionKey, "original");
+      const { scope, shared, identityId, capture } = seed(sessionKey, "original");
       const unrelatedCount = 24;
       for (let index = 0; index < unrelatedCount; index += 1) {
         replaceSessionEntrySync(
@@ -444,9 +447,13 @@ it.each([false, true])(
       });
 
       replaceSessionEntrySync(scope, { ...shared, visibility: "draft", updatedAt: 2 });
+      inWriterTransaction(owner.db, () => expectCurrent(authorization));
+      removeSessionMember(scope, identityId);
       inWriterTransaction(owner.db, () =>
         expectCurrent(authorization, "session is draft for this connection"),
       );
+      addSessionMember(scope, { identityId, addedBy: "test-owner" });
+      inWriterTransaction(owner.db, () => expectCurrent(authorization));
       replaceSessionEntrySync(scope, { ...shared, updatedAt: 3 });
       inWriterTransaction(owner.db, () => expectCurrent(authorization));
       replaceSessionEntrySync(scope, { ...shared, sessionId: "replacement", updatedAt: 4 });

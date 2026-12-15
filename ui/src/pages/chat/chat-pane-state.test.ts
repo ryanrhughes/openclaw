@@ -384,7 +384,8 @@ describe("SessionParticipationTracker", () => {
     });
 
   it.each([
-    { visibility: "draft", sharingRole: "member", blocked: true },
+    { visibility: "draft", sharingRole: "member", blocked: false },
+    { visibility: "draft", sharingRole: "viewer", blocked: true },
     { visibility: "read-only", sharingRole: "viewer", blocked: true },
     { visibility: "shared", sharingRole: "member", blocked: false },
   ] as const)(
@@ -406,7 +407,7 @@ describe("SessionParticipationTracker", () => {
     const tracker = new SessionParticipationTracker();
     const sessionKey = "main\0global";
     expect(
-      resolve(tracker, { sessionKey, session: { visibility: "draft", sharingRole: "member" } }),
+      resolve(tracker, { sessionKey, session: { visibility: "draft", sharingRole: "viewer" } }),
     ).toBe(true);
     expect(resolve(tracker, { sessionKey, listLoading: true })).toBe(true);
     if (change === "connection") {

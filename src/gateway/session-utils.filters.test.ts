@@ -11,6 +11,7 @@ import { createOperatorClient } from "./server-plugin-in-process-dispatch.test-s
 import * as sessionIdentity from "./session-identity-projection.js";
 import { filterSessionEntries } from "./session-list-filters.js";
 import { listSessionFixture } from "./session-list.test-support.js";
+import { applySessionProfilePreferenceChanges } from "./session-profile-preferences.js";
 import { createSessionRowProjectionFixture } from "./session-row-projection.test-support.js";
 import {
   prepareProjectedSessionList,
@@ -84,6 +85,11 @@ it("skips visibility memo work for unrestricted lists and retains request filter
     selectSessionEntries(
       prepareProjectedSessionList({ projection, opts, client, now, visibility }).filters,
     );
+  expect(select().entries.map(([key]) => key)).toEqual([sessionKey("own")]);
+  applySessionProfilePreferenceChanges(adaId, { "sessions.showOthersPrivate": true });
+  onTestFinished(() =>
+    applySessionProfilePreferenceChanges(adaId, { "sessions.showOthersPrivate": false }),
+  );
   expect(select().entries.map(([key]) => key)).toEqual([sessionKey("own"), sessionKey("other")]);
   expect(reads).not.toHaveBeenCalled();
   expect(select({ hasBoard: true }).entries).toEqual([]);

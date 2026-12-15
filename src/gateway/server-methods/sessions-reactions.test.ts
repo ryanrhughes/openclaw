@@ -130,7 +130,7 @@ it("enforces session participation and operator caps before committing reactions
     const cases = [
       ["owner", "draft", undefined, true],
       ["admin", "draft", undefined, true],
-      ["member", "draft", undefined, false],
+      ["member", "draft", undefined, true],
       ["member", "read-only", undefined, true],
       ["viewer", "shared", undefined, true],
       ["viewer", "shared", "write", true],

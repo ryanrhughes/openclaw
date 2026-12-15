@@ -110,6 +110,7 @@ export async function retainSessionScopedRead(
   };
   const assertCurrent = () => {
     authority.assertCurrent();
+    sharing?.readCurrent(getConfig());
     assertRoutingCurrent(getConfig());
     if (!read.isCurrentAtResponse()) {
       throw new SessionMutationAuthorizationChangedError(hiddenSessionNotFound(sessionKey));
@@ -118,6 +119,7 @@ export async function retainSessionScopedRead(
   try {
     if (
       operatorSessionCap(options.client, cfg) === "invited" ||
+      read.entry?.visibility === "draft" ||
       prepareSessionSharing({ cfg, client: options.client }).invitedAccessCeiling
     ) {
       sharing = await prepareSessionSharingRead({ cfg, sessionKey, agentId });

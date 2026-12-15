@@ -207,6 +207,7 @@ const SESSION_ENTRY_RESERVED_SLOT_KEY_LIST = [
   "quotaSuspension",
   "pendingTranscriptRepair",
   "visibility",
+  "privateAccessRoot",
   "communication",
   "publicShare",
   "profileInvolvement",

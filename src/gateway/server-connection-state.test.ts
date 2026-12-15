@@ -30,6 +30,7 @@ import { gatewayProfile } from "./server/client-fixtures.test-support.js";
 import { buildGatewaySnapshot } from "./server/health-state.js";
 import type { GatewayWsClient } from "./server/ws-types.js";
 import { prepareSessionEventProjection } from "./session-event-projection.js";
+import { applySessionProfilePreferenceChanges } from "./session-profile-preferences.js";
 import { createSessionRowProjection } from "./session-row-projection.js";
 import type { GatewaySessionRow } from "./session-utils.types.js";
 import { claimRpcSourceForTest, createRpcSourceForTest } from "./test-helpers.rpc-source.js";
@@ -557,7 +558,7 @@ describe("gateway connection state", () => {
         await projection.ensureMaterialized();
         const scope = { agentId: "main", sessionKey: sharedKey };
         sessionChanges.emit(scope);
-        const verify = (sharedVisible: boolean) => {
+        const verify = (sharedVisible: boolean, optedIn = false) => {
           expect(projection.dirtyRowCount).toBeGreaterThan(0);
           withoutSql(() => {
             peers.forEach(({ send }) => send.mockClear());
@@ -565,7 +566,11 @@ describe("gateway connection state", () => {
             for (const [index, peer] of peers.entries()) {
               const watchedSessions =
                 index === 1
-                  ? [sharedKey, incognitoKey, "agent:main:global"]
+                  ? [
+                      ...(sharedVisible || optedIn ? [sharedKey] : []),
+                      incognitoKey,
+                      "agent:main:global",
+                    ]
                   : [...(sharedVisible ? [sharedKey] : []), "agent:main:global"];
               const expected = expect.arrayContaining([
                 expect.objectContaining({ text: presenceKey, watchedSessions }),
@@ -598,6 +603,10 @@ describe("gateway connection state", () => {
         };
         verify(true);
         replaceSessionEntrySync(scope, humanEntry(sharedKey, "draft", "other-owner", 2));
+        verify(false);
+        applySessionProfilePreferenceChanges(reader.id, { "sessions.showOthersPrivate": true });
+        verify(false, true);
+        applySessionProfilePreferenceChanges(reader.id, { "sessions.showOthersPrivate": false });
         verify(false);
         const replace = (visibility: "shared" | "draft", updatedAt: number) =>
           replaceSessionEntrySync(scope, { sessionId: sharedKey, updatedAt, visibility });

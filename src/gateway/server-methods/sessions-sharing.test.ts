@@ -14,7 +14,10 @@ import {
   upsertSessionEntryCore,
 } from "../../config/sessions/session-accessor.js";
 import { readSessionMembersInWorker } from "../../config/sessions/session-sharing-store.js";
-import { addSessionMember } from "../../config/sessions/session-sharing-store.native.js";
+import {
+  addSessionMember,
+  removeSessionMember,
+} from "../../config/sessions/session-sharing-store.native.js";
 import * as sharingLifecycle from "../../sessions/session-controller.lifecycle.js";
 import {
   closeOpenClawAgentDatabasesForTest,
@@ -439,7 +442,7 @@ it("hides drafts after asynchronous catalog preparation (search: direct)", async
       owners: [],
     });
     for (const [identity, visible] of [
-      ["member@example.com", false],
+      ["member@example.com", true],
       ["owner@example.com", true],
     ] as const) {
       expect(hasSession(await listWith(identifiedClient(identity)), sessionKey)).toBe(visible);
@@ -482,7 +485,7 @@ it("refills a paged session list after its first row becomes a draft", () =>
     });
   }));
 
-it("revokes all member access while a session is draft and restores it when shared", () =>
+it("retains private invitations until removal and expires prior authority on removal", () =>
   withState(async () => {
     const sessionKey = "agent:main:member-transition";
     const memberClient = identifiedClient("member@example.com");
@@ -556,10 +559,14 @@ it("revokes all member access while a session is draft and restores it when shar
     using _ = { [Symbol.dispose]: () => captured.authorization?.release?.() };
     expect(captured.error).toBeNull();
     await setVisibility(sessionKey, "draft");
+    await expectAccess(true);
+    expect(() => captured.authorization?.assertCurrent()).not.toThrow();
+    removeSessionMember({ agentId: "main", sessionKey }, "member@example.com");
     await expectAccess(false);
     expect(() => captured.authorization?.assertCurrent()).toThrow(
       SessionMutationAuthorizationChangedError,
     );
+    addMember(sessionKey, "member@example.com");
     await setVisibility(sessionKey, "shared");
     await expectAccess(true);
   }));

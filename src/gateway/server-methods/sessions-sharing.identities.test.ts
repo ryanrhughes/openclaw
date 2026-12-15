@@ -715,9 +715,21 @@ it("projects current participation and exact choices through the sharing handler
     setUserProfileRole(baseline.id, "writer");
     await expectPermission(baseline, "send", ["send"]);
 
-    for (const visibility of ["shared", "draft"] as const) {
-      await invoke("session.visibility.set", { visibility });
-      expect((await read()).permissions).toEqual([]);
+    await invoke("session.visibility.set", { visibility: "shared" });
+    expect((await read()).permissions).toEqual([]);
+    await invoke("session.visibility.set", { visibility: "draft" });
+    const privatePermissions = (await read()).permissions;
+    expect(privatePermissions).toHaveLength(7);
+    for (const [person, level, options] of [
+      [baseline, "read", ["read", "send"]],
+      [explicit, "send", ["read", "send"]],
+      [inherited, "read", ["read", "send"]],
+      [viewOnly, "read", ["read", "send"]],
+      [limited, "read", ["read"]],
+      [sandboxed, "read", ["read"]],
+      [wrongAgent, "read", ["read"]],
+    ] as const) {
+      expect(privatePermissions).toContainEqual({ identityId: person.id, level, options });
     }
     await invoke("session.visibility.set", { visibility: "read-only" });
     const unconfiguredCfg = {};

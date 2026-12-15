@@ -40,8 +40,10 @@ it.each([
   "benign",
   "member-before",
   "visibility-before",
+  "private-revoke-before",
   "member-after",
   "visibility-after",
+  "private-revoke-after",
 ] as const)(
   "admitted work finishes after sharing publication; the next start checks current access: %s",
   async (change) => {
@@ -152,21 +154,24 @@ it.each([
           expect(writes).toBe(1);
           const publish = () =>
             emitSessionsChanged(ctx, { reason: "sharing-publication" }, { accessChanged: false });
-          const revoke = async () => {
+          const changeSharing = async () => {
             if (change.startsWith("member")) {
               await removeSessionMember(fixture.target, profile.id);
             } else {
               await replaceSessionEntry(fixture.target, { ...entry, visibility: "draft" });
+              if (change.startsWith("private-revoke")) {
+                await removeSessionMember(fixture.target, profile.id);
+              }
             }
           };
           if (change === "benign") {
             publish();
           } else if (change.endsWith("before")) {
-            await revoke();
+            await changeSharing();
             publish();
           } else {
             publish();
-            await revoke();
+            await changeSharing();
           }
           await tool.execute("second", { path: "access.txt", content: "second\n" });
           expect(writes).toBe(2);
@@ -180,8 +185,9 @@ it.each([
           requestParams: { sessionKey: fixture.target.sessionKey, agentId: "main" },
         });
         fresh.authorization?.release?.();
-        if (change === "benign") {
+        if (change === "benign" || change.startsWith("visibility")) {
           expect(fresh.error).toBeNull();
+          expect(fresh.authorization).toBeDefined();
         } else {
           expect(fresh.authorization).toBeUndefined();
           expect(fresh.error?.message).toContain(

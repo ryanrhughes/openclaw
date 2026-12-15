@@ -44,7 +44,9 @@ import type { GatewayClient } from "./server-methods/types.js";
 import { resolveOperatorSessionCreation } from "./session-creation-provenance.js";
 import { isSessionCreatorProfile } from "./session-creator.js";
 import { resolveSessionMemberAccess } from "./session-member-access.js";
-import { readSessionMemberFacts } from "./session-member-profile.js";
+import { readSessionMemberFacts, readSessionMemberProfile } from "./session-member-profile.js";
+import { privateRootMembers } from "./session-membership-snapshot.js";
+import { profileShowsOthersPrivate } from "./session-profile-preferences.js";
 import { resolveRequestedSessionAgentId } from "./session-request-agent.js";
 import type { SessionSharingTarget } from "./session-sharing-policy.js";
 import {
@@ -67,7 +69,7 @@ export type MentionSharingTarget = SessionSharingTarget & {
 type MentionTarget = {
   agentId: string;
   sessionKey?: string;
-  entry: Pick<SessionEntry, "createdActor" | "visibility" | "incognito">;
+  entry: Pick<SessionEntry, "createdActor" | "visibility" | "incognito" | "privateAccessRoot">;
   membership?: ReadonlySet<string>;
   memberAccess?: Readonly<Record<string, SessionMemberPermissionLevel>>;
 };
@@ -225,15 +227,25 @@ export function createHumanMentionPolicy(params: {
     if (!operatorScopeSatisfied(SESSION_READ_SCOPE, scopes)) {
       return undefined;
     }
+    const member = readSessionMemberFacts(profile.profileId, target);
+    const invited =
+      member.present ||
+      readSessionMemberProfile(profile.profileId, privateRootMembers(target.entry)).present;
+    const creator = isSessionCreatorProfile(target.entry.createdActor, profile.profileId);
     if (scopes.includes(ADMIN_SCOPE)) {
-      return profile;
+      return target.entry.visibility !== "draft" ||
+        creator ||
+        invited ||
+        profileShowsOthersPrivate(profile.profileId)
+        ? profile
+        : undefined;
     }
     const access = resolveSessionMemberAccess({
       policy,
       scopes,
-      creator: isSessionCreatorProfile(target.entry.createdActor, profile.profileId),
+      creator,
       admin: false,
-      member: readSessionMemberFacts(profile.profileId, target),
+      member: invited ? { ...member, present: true } : member,
       visibility: resolveSessionVisibility(target.entry),
       incognito: target.entry.incognito,
     });
@@ -272,6 +284,7 @@ export function createHumanMentionPolicy(params: {
         entry: {
           createdActor: resolved.entry.createdActor,
           visibility: resolved.entry.visibility,
+          privateAccessRoot: resolved.entry.privateAccessRoot,
           incognito: resolved.entry.incognito,
         },
       };
@@ -536,7 +549,7 @@ export function createHumanMentionPolicy(params: {
         target.membership && [...target.membership].toSorted(),
         cfg.gateway?.roles,
       ]);
-      if (eligibleDirectory?.key !== key) {
+      if (target.entry.visibility === "draft" || eligibleDirectory?.key !== key) {
         const users = directory.profiles.flatMap(({ id, logins }) => {
           const candidate = recipientProfile(id, target, cfg, canInvite);
           const policy = candidate && resolveOperatorRolePolicyForProfile(candidate.profileId, cfg);

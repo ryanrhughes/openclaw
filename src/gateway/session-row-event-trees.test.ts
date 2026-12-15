@@ -30,6 +30,7 @@ import { sessionSubscriptionHandlers } from "./server-methods/sessions-subscript
 import { gatewayConnect } from "./server/client-fixtures.test-support.js";
 import { createInertGatewayTestSocket } from "./server/inert-socket.test-support.js";
 import type { GatewayWsClient } from "./server/ws-types.js";
+import { applySessionProfilePreferenceChanges } from "./session-profile-preferences.js";
 import { createSessionRowEventPeer } from "./session-row-event.test-support.js";
 import { getSessionRowProjection } from "./session-row-projection-access.js";
 import { rolePolicyConfig } from "./session-sharing.test-utils.js";
@@ -348,6 +349,9 @@ it("publishes fresh ancestor rows through private intermediates with list visibi
 
       const viewer = peers[1]!;
       const viewerScopes = viewer.client.connect.scopes;
+      applySessionProfilePreferenceChanges(profiles[1]!.id, {
+        "sessions.showOthersPrivate": true,
+      });
       for (const admin of [true, false, true, false]) {
         const previousParentRevision = viewer.ancestors.get(parent)?.ancestorRevision;
         viewer.client.connect.scopes = admin ? ["operator.admin"] : viewerScopes;
@@ -368,6 +372,9 @@ it("publishes fresh ancestor rows through private intermediates with list visibi
         }
       }
 
+      applySessionProfilePreferenceChanges(profiles[1]!.id, {
+        "sessions.showOthersPrivate": false,
+      });
       const returning = peers[0]!;
       connection.clients.delete(returning.client);
       connection.clients.add(returning.client);

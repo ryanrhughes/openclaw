@@ -90,6 +90,7 @@ export function buildSelectedSessionCreateParams(
     ...(titleSource ? { titleSource } : {}),
     ...(draft.visibility === "incognito" ? { incognito: true } : {}),
     ...(draft.visibility === "draft" ? { visibility: "draft" } : {}),
+    ...(draft.visibility === "normal" && draft.explicitShared ? { visibility: "shared" } : {}),
     ...(!draft.deferInitialTurn && draft.attachments?.length
       ? { attachments: draft.attachments }
       : {}),

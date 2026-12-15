@@ -36,6 +36,7 @@ describe("create-as-draft availability", () => {
 
 type Draft = Omit<SessionCreateParams, "visibility"> & {
   visibility?: NewSessionVisibility;
+  explicitShared?: boolean;
   deferInitialTurn?: boolean;
   workspace?: string;
   baseRef?: string;
@@ -70,6 +71,7 @@ function expectParams(input: Partial<Draft>, output: object) {
         ...input,
         message: input.message ?? "task",
         visibility: input.visibility ?? "normal",
+        explicitShared: input.explicitShared,
       }),
     ).toEqual({ agentId: "main", message: "task", ...output });
   } finally {
@@ -153,6 +155,11 @@ describe("buildSelectedSessionCreateParams", () => {
       { message: "", incognito: true },
     ],
     ["adds draft visibility only when selected", { visibility: "draft" }, { visibility: "draft" }],
+    [
+      "honors an explicit switch from private to shared",
+      { visibility: "normal", explicitShared: true },
+      { visibility: "shared" },
+    ],
     [
       "includes initial-message attachments",
       { message: "", attachments },

@@ -291,6 +291,7 @@ export class NewSessionDraft {
       }
     }
     this.gateway.synchronizeMetadata();
+    this.submission.loadDefaultVisibility();
     this.browser.synchronize();
   }
 

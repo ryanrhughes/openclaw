@@ -101,9 +101,6 @@ export function canReactToSession(
     return false;
   }
   const visibility = session.visibility ?? "shared";
-  if (visibility === "draft") {
-    return role === "owner" || role === "admin";
-  }
   if (role !== "viewer") {
     return true;
   }

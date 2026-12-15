@@ -1604,7 +1604,7 @@ const startupEnglish = {
       redirect: {},
     },
     sessionSharing: {
-      draft: "Draft",
+      draft: "Private",
     },
     reactions: {},
     sessionSuggestions: {

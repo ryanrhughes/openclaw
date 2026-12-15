@@ -137,10 +137,10 @@ const enNewSessionSetup = {
     worktreeNamePlaceholder: "From session title",
     worktreeBranchNote: "Creates branch {branch} in a separate checkout.",
     worktreeNameInvalid: "Use lowercase letters, digits, and dashes.",
-    draft: "Draft",
-    draftDescription: "Keep this session to yourself until you publish it",
+    draft: "Private",
+    draftDescription: "Visible to you, people you invite, and administrators",
     draftUnavailable:
-      "Draft creation is disabled. Your message and attachments have been kept. Turn off Draft to create a Shared session, or ask an administrator to enable Draft creation.",
+      "Private sessions are disabled. Your message and attachments are saved. Turn off Private to create a Shared session, or ask an administrator to enable private sessions.",
     messagePlaceholder: "Ask me anything, or hand me something to do",
     dictate: "Dictate",
     readingAttachment: "Reading attachment",
