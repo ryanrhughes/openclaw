@@ -406,6 +406,7 @@ const NAVIGATION_PRESENTATION: Record<NavigationRouteId, NavigationPresentation>
   "device-permissions": navigationPresentation("shieldCheck", "devicePermissions"),
   devices: navigationPresentation("monitorSmartphone", "devices"),
   "cloud-workers": navigationPresentation("server", "cloudWorkers"),
+  home: ["home", "homePage.title", "homePage.subtitle"],
   chat: navigationPresentation("messageSquare", "chat"),
   terminal: ["terminal", "terminal.title", "terminal.open"],
   dashboard: navigationPresentation("layoutDashboard", "chat"),

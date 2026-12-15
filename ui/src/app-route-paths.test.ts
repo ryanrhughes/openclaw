@@ -127,11 +127,11 @@ describe("Dynamic route startup bridge", () => {
     "canonicalizes the index document at %s on startup and history navigation",
     async (basePath) => {
       const history = createHistory(`${basePath}/index.html`, "?draft=hello", "#first");
-      const { router, route } = createTestRouter("chat");
+      const { router, route } = createTestRouter("home");
       route.loader = vi.fn(() => ({}));
       await startApplicationRouter(router, history, basePath, createStartupContext(basePath));
       expect(history.location()).toEqual({
-        pathname: `${basePath}/chat`,
+        pathname: `${basePath}/home`,
         search: "?draft=hello",
         hash: "#first",
       });
@@ -139,7 +139,7 @@ describe("Dynamic route startup bridge", () => {
       history.visit({ pathname: `${basePath}/INDEX.HTML`, search: "?draft=next", hash: "#second" });
       await vi.waitFor(() => {
         expect(router.getState().location).toEqual({
-          pathname: `${basePath}/chat`,
+          pathname: `${basePath}/home`,
           search: "?draft=next",
           hash: "#second",
         });
@@ -289,14 +289,15 @@ describe("Dynamic route startup bridge", () => {
   });
 
   it.each([
-    ["/", "/chat", 1],
+    ["/", "/home", 1],
     ["/chat/main/01JSESSIONA", "/chat/main/01JSESSIONA", 2],
   ] as const)(
     "retains not-found without rejecting startup at %s",
     async (path, pathname, calls) => {
       const history = createHistory(path);
-      const { router, route } = createTestRouter("chat");
-      const loader = vi.fn(() => notFound({ routeId: "chat" }));
+      const routeId = path === "/" ? "home" : "chat";
+      const { router, route } = createTestRouter(routeId);
+      const loader = vi.fn(() => notFound({ routeId }));
       route.loader = loader;
       await expect(
         startApplicationRouter(router, history, "", createStartupContext()),
@@ -306,9 +307,9 @@ describe("Dynamic route startup bridge", () => {
       expect(router.getState().status).toBe("notFound");
       expect(router.getState().location).toEqual({ pathname, search: "", hash: "" });
       expect(router.getState().matches[0]).toMatchObject({
-        routeId: "chat",
+        routeId,
         status: "notFound",
-        error: { type: "notFound", data: { routeId: "chat" } },
+        error: { type: "notFound", data: { routeId } },
       });
     },
   );

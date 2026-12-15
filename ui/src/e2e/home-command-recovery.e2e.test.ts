@@ -53,7 +53,7 @@ suite.define(() => {
           await page.evaluate(() => window.openclawControlUi?.navigate("sessions"));
           await page.waitForURL((url) => url.pathname.endsWith("/sessions"));
           await page.locator("openclaw-sessions-page").waitFor();
-          await page.getByRole("button", { name: "Talk to your Home agent", exact: true }).click();
+          await page.getByRole("button", { name: "Open shared Team chat", exact: true }).click();
           await dockComposer.waitFor({ state: "visible" });
           expect(new URL(page.url()).pathname).toBe("/sessions");
           expect(await composer.isVisible()).toBe(false);
@@ -71,7 +71,7 @@ suite.define(() => {
           // The rail Home action toggles the dock; full-page navigation belongs to its header.
           await page
             .locator("openclaw-assistant-panel")
-            .getByRole("button", { name: "Open Home full page", exact: true })
+            .getByRole("button", { name: "Open shared Team chat full page", exact: true })
             .click();
           await waitForControlUiRoute(page, { routeId: "chat", pathname: "/chat/main" });
           await composer.waitFor({ state: "visible" });

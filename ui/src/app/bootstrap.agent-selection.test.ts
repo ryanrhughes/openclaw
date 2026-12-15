@@ -41,7 +41,7 @@ function resolveLocation(
   overrides: Partial<Parameters<typeof resolveInitialApplicationLocation>[0]>,
 ) {
   return resolveInitialApplicationLocation({
-    location: makeLocation("/"),
+    location: makeLocation("/chat"),
     basePath: "",
     sessionKey: "global",
     gateway: makeRoutingGateway({ sessionKey: "global", hello: hello("dummy", true) }).gateway,
@@ -107,7 +107,7 @@ it("validates a remembered session again after the Gateway client changes", asyn
   const rememberedKey = "agent:research:thread:12345678-0000-4000-8000-000000000001";
 
   const pending = resolveLocation({
-    location: makeLocation("/", "?draft=hello"),
+    location: makeLocation("/chat", "?draft=hello"),
     sessionKey: rememberedKey,
     gateway: gatewayState.gateway,
     agentsList: () => roster(["main", "research"]),
@@ -143,7 +143,7 @@ it("loads the agent roster again after the Gateway client changes", async () => 
 
 it("starts routing an agent-scoped remembered session while the Gateway is offline", async () => {
   saveSelection("agent:research:thread:12345678-0000-4000-8000-000000000001");
-  window.history.replaceState({}, "", "/");
+  window.history.replaceState({}, "", "/chat");
   runtime = bootstrapApplication();
   const routerStart = vi.spyOn(runtime.router, "start").mockResolvedValue(undefined);
 

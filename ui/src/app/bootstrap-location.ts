@@ -42,7 +42,7 @@ import { loadGatewaySessionSelection } from "./settings.ts";
 function isPersistedSessionLanding(location: RouteLocation, basePath: string): boolean {
   return (
     isDefaultChatLanding(location, basePath) &&
-    !/^\/chat\/main\/?$/u.test(location.pathname.slice(basePath.length))
+    /^\/chat\/?$/u.test(location.pathname.slice(basePath.length))
   );
 }
 
@@ -112,7 +112,7 @@ export function resolveBootstrapModelCatalogTarget(
       ...(target.slugHint ? { slugHint: target.slugHint } : {}),
     };
   }
-  if (isDefaultChatLanding(location, basePath)) {
+  if (isPersistedSessionLanding(location, basePath)) {
     const agentId =
       parseAgentSessionKey(selection.sessionKey)?.agentId ?? selection.selectedAgentId;
     return { sessionKey: selection.sessionKey, ...(agentId ? { agentId } : {}) };

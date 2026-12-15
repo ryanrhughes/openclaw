@@ -139,7 +139,9 @@ suite.define(() => {
           .toContainEqual({ sessionKey: homeKey });
         expect(await home.locator(".chat-prs, .agent-chat__progress-float").count()).toBe(0);
 
-        await panel.getByRole("button", { name: "Open Home full page", exact: true }).click();
+        await panel
+          .getByRole("button", { name: "Open shared Team chat full page", exact: true })
+          .click();
         await home.waitFor({ state: "hidden" });
         await page.getByText(transcript, { exact: true }).waitFor();
         // The mock acknowledges subscriptions but does not send the initial snapshot.

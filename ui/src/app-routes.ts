@@ -51,6 +51,7 @@ import {
   permissionsPage as devicePermissionsPage,
 } from "./pages/device/route.ts";
 import { page as devicesPage } from "./pages/devices/route.ts";
+import { page as homePage } from "./pages/home/route.ts";
 import { page as labsPage } from "./pages/labs/route.ts";
 import { page as lobsterdexPage } from "./pages/lobsterdex/route.ts";
 import { page as logsPage } from "./pages/logs/route.ts";
@@ -96,6 +97,7 @@ export type ApplicationRouter = Router<RouteId, ApplicationContext, AppRouteModu
 type AppRoute = PageDefinition<RouteId, ApplicationContext, AppRouteModule>;
 
 const APP_ROUTE_TREE = [
+  homePage,
   ...chatPages,
   custodianPage,
   newSessionPage,
@@ -178,7 +180,7 @@ function canonicalRouteLocation(
   basePath: string,
 ): RouteLocation {
   if (isApplicationEntryPath(location.pathname, basePath)) {
-    return { ...location, pathname: pathForRoute("chat", basePath) };
+    return { ...location, pathname: pathForRoute("home", basePath) };
   }
   return (
     canonicalSettingsLocation(routeId, location, basePath) ??

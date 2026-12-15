@@ -1,6 +1,12 @@
 import type { JSX as SolidJSX } from "@solidjs/web";
 import { createEffect, createMemo, createSignal, onSettled, Show } from "solid-js";
-import { isRouteId, pluginTabLocation, pluginTabKey, routeIdFromPath } from "../app-route-paths.ts";
+import {
+  isRouteId,
+  pathForRoute,
+  pluginTabLocation,
+  pluginTabKey,
+  routeIdFromPath,
+} from "../app-route-paths.ts";
 import { gatewayPresentationScope } from "../app/gateway-presentation-scope.ts";
 import { isMobileNavLayout } from "../app/mobile-nav-layout.ts";
 import type { NativeGateway, NativeGatewaysSnapshot } from "../app/native-gateways.runtime.ts";
@@ -469,6 +475,21 @@ export function renderAppSidebarFooterBar(host: AppSidebarRenderHost): SolidJSX.
             <Icon name="search" />
           </button>
         </openclaw-tooltip>
+        <a
+          class="sidebar-brand__icon nav-item--home"
+          href={pathForRoute("home", host.basePath)}
+          aria-label={t("homePage.title")}
+          title={t("homePage.title")}
+          aria-current={host.activeRouteId === "home" ? "page" : undefined}
+          onClick={(event) => {
+            if (shouldHandleNavigationClick(event) && host.onNavigate) {
+              event.preventDefault();
+              host.onNavigate("home");
+            }
+          }}
+        >
+          <Icon name="home" />
+        </a>
         <Show when={railCreatePresented()}>
           <SidebarNewSessionAction host={host} class="sidebar-rail__button sidebar-new-session" />
         </Show>
@@ -495,7 +516,7 @@ export function renderAppSidebarFooterBar(host: AppSidebarRenderHost): SolidJSX.
               }
             }}
           >
-            <Show when={home()} fallback={<Icon name="home" />}>
+            <Show when={home()} fallback={<Icon name="messageSquare" />}>
               {(session) => {
                 const running = () =>
                   ((session().isRunVisuallyActive ?? session().hasActiveRun) &&
@@ -503,7 +524,7 @@ export function renderAppSidebarFooterBar(host: AppSidebarRenderHost): SolidJSX.
                   session().hasRunningDescendant === true;
                 return (
                   <SessionGlyph
-                    content={<Icon name="home" />}
+                    content={<Icon name="messageSquare" />}
                     running={running()}
                     badge={
                       <Show when={session().unread && !running()}>

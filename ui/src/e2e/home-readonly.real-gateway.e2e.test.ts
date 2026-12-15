@@ -161,7 +161,7 @@ suite.define(() => {
         }
         const owner = pages[0]!;
         const reader = pages[1]!;
-        const button = reader.getByRole("button", { name: "Talk to your Home agent", exact: true });
+        const button = reader.getByRole("button", { name: "Open shared Team chat", exact: true });
         await button.waitFor({ state: "visible" });
         if (process.env.OPENCLAW_CAPTURE_UI_PROOF === "1" && (await button.isDisabled())) {
           const frame = await takeControlUiScreenshotFrame(
@@ -194,7 +194,9 @@ suite.define(() => {
           );
           await writeFile(path.join(suite.artifactDir, "after.png"), frame.png);
         }
-        await dock.getByRole("button", { name: "Open Home full page", exact: true }).click();
+        await dock
+          .getByRole("button", { name: "Open shared Team chat full page", exact: true })
+          .click();
         await reader
           .locator("openclaw-chat-page")
           .getByText(message, { exact: true })

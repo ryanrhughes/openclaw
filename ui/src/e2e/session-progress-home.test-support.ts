@@ -5,7 +5,7 @@ export async function openProgressHomeDock(
   page: Page,
   options: { waitForSession?: boolean } = {},
 ): Promise<void> {
-  const label = "Talk to your Home agent";
+  const label = "Open shared Team chat";
   const toggle = page.getByRole("button", { name: label, exact: true, includeHidden: true });
   await toggle.waitFor({ state: "attached" });
   // Offscreen/inert drawer contents can still have a CSS box. Use the

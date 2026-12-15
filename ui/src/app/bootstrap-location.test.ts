@@ -22,7 +22,7 @@ function resolveLocation(
   overrides: Partial<Parameters<typeof resolveInitialApplicationLocation>[0]>,
 ) {
   return resolveInitialApplicationLocation({
-    location: makeLocation("/"),
+    location: makeLocation("/chat"),
     basePath: "",
     sessionKey: "agent:main:main",
     gateway: gateway({}),
@@ -121,7 +121,7 @@ describe("isResolvedDefaultLanding", () => {
 
 describe("resolveInitialApplicationLocation", () => {
   it.each(["", "/ui", "/portable/control"])(
-    "restores the saved session from the index document at %s",
+    "leaves the index document for personal Home at %s",
     async (basePath) => {
       const ready = gateway({ hello: { snapshot: { sessionDefaults: { mainKey: "workspace" } } } });
       await expect(
@@ -131,7 +131,7 @@ describe("resolveInitialApplicationLocation", () => {
           sessionKey: "agent:research:workspace",
           gateway: ready,
         }),
-      ).resolves.toEqual(makeLocation(`${basePath}/chat/research`, "?draft=hello", "#anchor"));
+      ).resolves.toEqual(makeLocation(`${basePath}/index.html`, "?draft=hello", "#anchor"));
     },
   );
 

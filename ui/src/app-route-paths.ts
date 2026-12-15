@@ -44,6 +44,7 @@ type AgentRoutePath = {
 };
 
 const APP_ROUTE_DEFINITIONS = {
+  home: { path: "/home" },
   settings: { path: "/settings" },
   chat: { path: "/chat" },
   terminal: { path: "/terminal" },

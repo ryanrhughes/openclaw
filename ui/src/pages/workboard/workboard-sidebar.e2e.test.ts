@@ -70,8 +70,8 @@ suite.define(() => {
         await page.locator(".workboard-filter-trigger").click();
         await button(page.locator(".workboard-filter-display"), "Compact").click();
         await page.keyboard.press("Escape");
-        await button(sidebar, "Talk to your Home agent").click();
-        await button(page, "Open Home full page").click();
+        await button(sidebar, "Open shared Team chat").click();
+        await button(page, "Open shared Team chat full page").click();
         await expect.poll(() => new URL(page.url()).pathname).toMatch(/^\/chat(?:\/|$)/u);
         await workboard.hover();
         const newConversation = sidebar.getByRole("link", {

@@ -1,6 +1,6 @@
 import type { RouteLocation } from "@openclaw/uirouter";
 import type { AgentsListResult } from "../api/types.ts";
-import { pathForRoute } from "../app-route-paths.ts";
+import { isApplicationEntryPath, pathForRoute } from "../app-route-paths.ts";
 import { pathForSession } from "../app-session-path-builder.ts";
 import { normalizeAgentId } from "../lib/sessions/session-key.ts";
 
@@ -31,9 +31,10 @@ export function releasedSessionQuery(
     return null;
   }
   const root = location.pathname.replace(/\/$/u, "");
-  const pathFace = (["chat", "dashboard"] as const).find(
-    (face) => root === pathForRoute(face, basePath),
-  );
+  const pathFace =
+    isApplicationEntryPath(location.pathname, basePath) || root === pathForRoute("home", basePath)
+      ? "chat"
+      : (["chat", "dashboard"] as const).find((face) => root === pathForRoute(face, basePath));
   if (!pathFace) {
     return null;
   }
