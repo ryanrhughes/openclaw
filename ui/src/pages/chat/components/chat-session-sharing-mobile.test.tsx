@@ -204,7 +204,7 @@ it.each(["event", "canonical-list"] as const)(
 it("retains access controls across rejection and retries, returning only on native success", async () => {
   const change = vi.fn<PreparedChatSessionSharing["onVisibilityChange"]>();
   const view = accessFixture(prepared({ onVisibilityChange: change }));
-  const draft = view.button(/Draft/);
+  const draft = view.button(/Private/);
   for (const outcome of [
     new Error("Visibility command failed"),
     { status: "cancelled" },
@@ -216,7 +216,7 @@ it("retains access controls across rejection and retries, returning only on nati
     draft.click();
     expect(change).toHaveBeenLastCalledWith("draft");
     expect(view.applied).not.toHaveBeenCalled();
-    await view.expectDisabled(/Draft/, true);
+    await view.expectDisabled(/Private/, true);
     expect(view.queryByRole("alert")).toBeNull();
     if (outcome instanceof Error) {
       pending.reject(outcome);
@@ -227,8 +227,8 @@ it("retains access controls across rejection and retries, returning only on nati
       pending.resolve(outcome);
       await pending.promise;
     }
-    await view.expectDisabled(/Draft/, false);
-    expect(view.button(/Draft/)).toBe(draft);
+    await view.expectDisabled(/Private/, false);
+    expect(view.button(/Private/)).toBe(draft);
     if (!(outcome instanceof Error) && outcome.status === "success") {
       expect(view.applied).toHaveBeenCalledOnce();
     } else {
@@ -248,8 +248,8 @@ it.each(["destination", "session"] as const)(
     const view = accessFixture(
       prepared({ onVisibilityChange: change, operationSignal: lifetime.signal }),
     );
-    view.button(/Draft/).click();
-    await view.expectDisabled(/Draft/, true);
+    view.button(/Private/).click();
+    await view.expectDisabled(/Private/, true);
     if (replacement === "destination") {
       view.replaceTarget();
     } else {
@@ -262,7 +262,7 @@ it.each(["destination", "session"] as const)(
       });
       await waitForSolid(() => {
         expect(view.button(/Read-only/).getAttribute("aria-pressed")).toBe("true");
-        expect(view.button(/Draft/).hasAttribute("disabled")).toBe(false);
+        expect(view.button(/Private/).hasAttribute("disabled")).toBe(false);
       });
     }
     flush();
@@ -293,7 +293,8 @@ it("hides members in Shared and restores them when authoritative visibility chan
   ] as const) {
     view.setSource({ ...initial, session: { ...initial.session, visibility } });
     flush();
-    const visible = visibility === "read-only" || visibility === "suggest";
+    const visible =
+      visibility === "read-only" || visibility === "suggest" || visibility === "draft";
     expect(Boolean(view.queryByText("Permissions"))).toBe(visible);
     expect(Boolean(view.queryByRole("button", { name: "Pat Member, Can read" }))).toBe(visible);
     expect(Boolean(view.queryByRole("button", { name: "Search people…" }))).toBe(visible);

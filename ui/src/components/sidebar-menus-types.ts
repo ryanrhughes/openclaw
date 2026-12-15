@@ -77,6 +77,8 @@ export interface SidebarMenusOwner extends SidebarRouteView {
   readonly sessionsEmptyGroupsMode: SidebarEmptyGroupsMode;
   readonly sessionsNestProjectGroups: boolean;
   setSessionsNestProjectGroups(enabled: boolean): void;
+  readonly sessionsShowOthersPrivateOption: boolean | undefined;
+  setSessionsShowOthersPrivate(show: boolean): void;
   setSessionsEmptyGroupsMode(mode: SidebarEmptyGroupsMode): void;
   effectiveSessionSortMode(): SidebarSessionSortMode;
   effectiveSessionsGrouping(): SidebarSessionsGrouping;

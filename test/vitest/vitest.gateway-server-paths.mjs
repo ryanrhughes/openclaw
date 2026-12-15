@@ -16,6 +16,7 @@ export const gatewayPluginTestFiles = [
 ];
 
 export const gatewayDatabaseWorkerTestFiles = [
+  "src/gateway/private-sessions-matrix.test.ts",
   "src/gateway/agent-runtime-identity-token.test.ts",
   "src/gateway/agent-turn/agent-run-execution-phase.owner.test.ts",
   "src/gateway/agent-turn/agent-run-media.test.ts",

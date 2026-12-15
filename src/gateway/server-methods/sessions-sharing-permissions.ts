@@ -259,7 +259,7 @@ export function projectSessionMemberPermissions(params: {
         creator: false,
         admin: false,
         member: { present: Boolean(member), access: member?.access },
-        visibility: visibility === "draft" ? "read-only" : visibility,
+        visibility,
       });
       permissions.push({
         identityId: profile.profileId,
@@ -269,7 +269,7 @@ export function projectSessionMemberPermissions(params: {
       });
       continue;
     }
-    if (visibility === "shared" || visibility === "draft") {
+    if (visibility === "shared") {
       continue;
     }
     const scopes = policy?.scopes ?? ["operator.read", "operator.write"];
@@ -289,7 +289,11 @@ export function projectSessionMemberPermissions(params: {
     const baseline = sharing(false);
     if (
       !authorizeOperatorScopesForMethod("chat.history", scopes).allowed ||
-      baseline.entryFilter?.(params.target.canonicalKey, params.target.entry) === false
+      baseline.entryFilter?.(
+        params.target.canonicalKey,
+        params.target.entry,
+        visibility === "draft",
+      ) === false
     ) {
       continue;
     }

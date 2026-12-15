@@ -122,6 +122,7 @@ const catalog = {
     emptyGroupsWhenFiltering: "When filtering",
     emptyGroupsAlways: "Always",
     emptyGroupsNever: "Never",
+    showOthersPrivateSessions: "Show others' private sessions",
     showCronSessions: "Show automation sessions",
     showSystemSessions: "Show system sessions",
     newGroup: "New group",

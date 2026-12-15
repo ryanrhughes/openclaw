@@ -49,7 +49,7 @@ export function resolveSessionMemberAccess(facts: SessionMemberAccessFacts): {
       (facts.creator ||
         (cap !== "none" &&
           (cap !== "invited" || facts.member.present) &&
-          facts.visibility !== "draft")));
+          (facts.visibility !== "draft" || facts.member.present))));
   const hidden = !privileged && (cap === "none" || (cap === "invited" && !facts.member.present));
   const capped = cap === "invited" || cap === "view" || cap === "suggest";
   const levels = ["read", "suggest", "send"] as const;
@@ -67,7 +67,7 @@ export function resolveSessionMemberAccess(facts: SessionMemberAccessFacts): {
     ? canRead && invitedLevel === "send"
     : !hidden &&
       (facts.visibility === "draft"
-        ? privileged
+        ? canRead && (privileged || role === "member")
         : role !== "viewer" || (facts.visibility === "shared" && !capped));
   const canSuggest = invited
     ? canRead && (invitedLevel === "suggest" || invitedLevel === "send")

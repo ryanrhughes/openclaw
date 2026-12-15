@@ -16,6 +16,7 @@ export type DraftSessionCreateSelection = Partial<
   message: string;
   mentions?: readonly HumanMention[];
   visibility: NewSessionVisibility;
+  explicitShared?: boolean;
   toolOverrides?: SessionCreateParams["toolOverrides"] | null;
 };
 

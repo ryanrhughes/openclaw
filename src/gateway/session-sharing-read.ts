@@ -38,14 +38,15 @@ import type { GatewayClient, SessionMutationAuthorization } from "./server-metho
 import { isSessionCreatorProfile, prepareSessionCreatorProfile } from "./session-creator.js";
 import { resolveSessionMemberAccess } from "./session-member-access.js";
 import { prepareSessionMemberProfile, readSessionMemberProfile } from "./session-member-profile.js";
+import { privateRootMembers } from "./session-membership-snapshot.js";
 import {
   SessionMutationAuthorizationChangedError,
   SessionSharingProfileFactsChangedError,
 } from "./session-mutation-authorization-error.js";
+import { profileShowsOthersPrivate } from "./session-profile-preferences.js";
 import {
   authorizeSessionSharingTarget,
   authorizeSessionAgentRun,
-  canManageSessionSharing,
   isGatewayAdmin,
   isSessionSharingOwnerEquivalent,
   prepareSessionSharingRole,
@@ -81,10 +82,11 @@ export function canReceiveSessionEvent(params: {
   ) {
     return false;
   }
-  if (isGatewayAdmin(client)) {
+  const identity = sharingIdentity(client, operatorActor);
+  const admin = isGatewayAdmin(client);
+  if (admin && (!identity || profileShowsOthersPrivate(identity.id))) {
     return true;
   }
-  const identity = sharingIdentity(client, operatorActor);
   if (!identity) {
     return (
       (!operatorScopeSatisfied("operator.sessions.read", client.connect.scopes ?? []) ||
@@ -103,20 +105,22 @@ export function canReceiveSessionEvent(params: {
       ? (params.payload as { suggestion?: { author?: { id?: unknown } } }).suggestion?.author?.id // SAFETY: publishSuggestion emits SessionSuggestionEvent; this only reads the optional author id.
       : undefined;
   return sessionKeys.every((sessionKey) => {
+    if (admin && isIncognitoSessionKey(sessionKey)) {
+      return true;
+    }
     const target = params.prepared.target(sessionKey, params.agentId);
     if (!target) {
       return false;
     }
-    const isCreator = sharing.isCreator(target.entry.createdActor);
+    if (admin) {
+      return sharing.canDiscoverTarget(target);
+    }
     if (
       target.entry.incognito === true ||
       isIncognitoSessionKey(target.canonicalKey) ||
       !sharing.canReadTarget(target)
     ) {
       return false;
-    }
-    if (resolveSessionVisibility(target.entry) === "draft" && !isCreator) {
-      return event === "session.typing" && canManageSessionSharing(sharing.roleForTarget(target));
     }
     return (
       event !== "session.suggestion" ||
@@ -145,7 +149,9 @@ export function prepareSessionSharing(
   const memberForTarget = (target: SessionSharingTarget, includeAccess = false) =>
     prepared
       ? readMember(
-          (id) => prepared.isMember(target, id),
+          (id) =>
+            prepared.isMember(target, id) ||
+            privateRootMembers(target.entry)?.includes(id) === true,
           includeAccess && prepared.memberAccess
             ? (id) => prepared.memberAccess!(target, id)
             : undefined,
@@ -159,6 +165,16 @@ export function prepareSessionSharing(
   const roleForTarget = (target: SessionSharingTarget, isMember?: boolean) =>
     resolveRole(target, isMember ?? (prepared && memberForTarget(target).present));
   const entryFilter = createSessionListEntryFilter(params, isCreator, { sessionCap });
+  const discoveryFilter = isGatewayAdmin(params.client)
+    ? createSessionListEntryFilter({ ...params, discovery: true }, isCreator, { sessionCap })
+    : entryFilter;
+  const visible = (target: SessionSharingTarget, filter: typeof entryFilter) =>
+    filter?.(
+      target.storeKey,
+      target.entry,
+      (sessionCap === "invited" || target.entry.visibility === "draft") &&
+        memberForTarget(target).present,
+    ) ?? true;
   const policy = prepared
     ? prepared.policy
     : params.cfg && resolveOperatorRolePolicy(params.client, params.cfg);
@@ -180,12 +196,9 @@ export function prepareSessionSharing(
     isCreator,
     sessionCap,
     entryFilter,
-    canReadTarget: (target: SessionSharingTarget) =>
-      entryFilter?.(
-        target.storeKey,
-        target.entry,
-        sessionCap === "invited" && memberForTarget(target).present,
-      ) ?? true,
+    discoveryFilter,
+    canDiscoverTarget: (target: SessionSharingTarget) => visible(target, discoveryFilter),
+    canReadTarget: (target: SessionSharingTarget) => visible(target, entryFilter),
     roleForTarget,
     accessForTarget,
     invitedAccessCeiling: policy?.sessions.maxInvitedAccess,
@@ -552,6 +565,7 @@ export function prepareProjectedSessionSharing(params: {
   const ownerEquivalent =
     !identity && rolesEnforced && isSessionSharingOwnerEquivalent(client, actor);
   const scopes = client?.connect?.scopes;
+  const showPrivate = identity && isGatewayAdmin(client) && profileShowsOthersPrivate(identity.id);
   const readSnapshot = (): ProjectedSharingSnapshot => {
     const viewer = params.owner ?? client ?? cfg;
     const previous = projectedSharingKeys.get(viewer);
@@ -579,10 +593,11 @@ export function prepareProjectedSessionSharing(params: {
       facts[18] === roleProfile?.githubLogin &&
       facts[19] === roleProfile?.profileId &&
       facts[20] === (params.owner ? params.memberAccess : undefined) &&
-      facts.length === 21 + (scopes?.length ?? 0)
+      facts[21] === showPrivate &&
+      facts.length === 22 + (scopes?.length ?? 0)
     ) {
       let i = 0;
-      while (i < (scopes?.length ?? 0) && facts[21 + i] === scopes?.[i]) {
+      while (i < (scopes?.length ?? 0) && facts[22 + i] === scopes?.[i]) {
         i++;
       }
       if (i === (scopes?.length ?? 0)) {
@@ -611,6 +626,7 @@ export function prepareProjectedSessionSharing(params: {
       roleProfile?.githubLogin,
       roleProfile?.profileId,
       params.owner ? params.memberAccess : undefined,
+      showPrivate,
     ];
     const snapshot = { facts: scopes?.length ? next.concat(scopes) : next };
     projectedSharingKeys.set(viewer, snapshot);
@@ -641,6 +657,7 @@ export function prepareProjectedSessionSharing(params: {
         client?.authenticatedUserId,
         Boolean(client?.authenticatedGitHubIdentitySync),
         scopes?.toSorted(),
+        showPrivate,
         profile?.profileId,
         // oxlint-disable-next-line unicorn/no-array-sort -- The Set spread is a private array.
         profile && [...profile.aliases].sort(),
@@ -683,16 +700,31 @@ export function createSessionListEntryFilter(
   params: Pick<SessionSharingRoleParams, "cfg" | "client"> & {
     membership?: ReadonlySet<string>;
     pluginOwnerId?: string;
+    discovery?: boolean;
   },
   isCreator?: ReturnType<typeof prepareSessionCreatorProfile>,
   prepared?: { sessionCap: ReturnType<typeof operatorSessionCap> },
 ):
   | ((
       sessionKey: string | undefined,
-      entry: Pick<SessionEntry, "createdActor" | "visibility" | "incognito" | "pluginOwnerId">,
+      entry: Pick<
+        SessionEntry,
+        "createdActor" | "visibility" | "incognito" | "pluginOwnerId" | "privateAccessRoot"
+      >,
       isMember?: boolean,
     ) => boolean)
   | undefined {
+  if (params.discovery && isGatewayAdmin(params.client)) {
+    const id = sharingIdentity(params.client, resolveGatewayOperatorRoleActor(params.client))?.id;
+    if (id && !profileShowsOthersPrivate(id)) {
+      const creator = isCreator ?? prepareSessionCreatorProfile(id);
+      return (_key, entry, member) =>
+        entry.visibility !== "draft" ||
+        creator(entry.createdActor) ||
+        member === true ||
+        (member === undefined && readSessionMemberProfile(id, params.membership).present);
+    }
+  }
   const boundary = resolveSessionListBoundary(params, prepared);
   if (boundary === undefined) {
     return undefined;
@@ -722,7 +754,7 @@ export function createProfileSessionEntryFilter(
   const creatorMatches = isCreator ?? ((actor) => isSessionCreatorProfile(actor, params.profileId));
   return (
     sessionKey: string | undefined,
-    entry: Pick<SessionEntry, "createdActor" | "visibility" | "incognito">,
+    entry: Pick<SessionEntry, "createdActor" | "visibility" | "incognito" | "privateAccessRoot">,
     isMember = params.membership &&
       readSessionMemberProfile(params.profileId, params.membership).present,
   ) =>
@@ -730,6 +762,7 @@ export function createProfileSessionEntryFilter(
     !isIncognitoSessionKey(sessionKey) &&
     (creatorMatches(entry.createdActor) ||
       (params.sessionCap !== "none" &&
-        (params.sessionCap !== "invited" || isMember === true) &&
-        resolveSessionVisibility(entry) !== "draft"));
+        ((params.sessionCap !== "invited" && resolveSessionVisibility(entry) !== "draft") ||
+          isMember === true ||
+          readSessionMemberProfile(params.profileId, privateRootMembers(entry)).present)));
 }

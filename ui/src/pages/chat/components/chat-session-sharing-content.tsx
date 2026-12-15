@@ -328,8 +328,7 @@ function useDesktopSharing(props: ChatSessionSharingProps, controls: MenuControl
     { lazy: true },
   );
   const showPermissions = () =>
-    ((visibility() !== "shared" && visibility() !== "draft") ||
-      people().some((row) => row.invitedAccess)) &&
+    (visibility() !== "shared" || people().some((row) => row.invitedAccess)) &&
     props.membersAvailable !== false &&
     (!props.state?.error || Boolean(result())) &&
     (!result() ||

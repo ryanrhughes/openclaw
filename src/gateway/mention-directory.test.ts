@@ -23,6 +23,7 @@ import {
 import { invalidateOperatorRolePolicy } from "./operator-role-policy.js";
 import { soloClient } from "./server-methods/sessions-sharing.test-support.js";
 import type { GatewayRequestHandlerOptions } from "./server-methods/types.js";
+import { applySessionProfilePreferenceChanges } from "./session-profile-preferences.js";
 
 type MentionFixture = Parameters<Parameters<typeof withInbox>[0]>[0];
 
@@ -405,6 +406,7 @@ it("includes offline people without leaking administrative profile fields or bin
   }));
 
 it.each([
+  ["administrator", "", "draft", undefined, false],
   ["administrator", "", "draft", undefined, true],
   ["owner-only", "", "shared", undefined, false],
   ["administrator", "mention-incognito-flag", "shared", true, false],
@@ -420,6 +422,7 @@ it.each([
       setUserProfileRole(f.alice.id, "administrator");
       invalidateOperatorRolePolicy(f.alice.id);
       setUserProfileRole(f.bob.id, role);
+      applySessionProfilePreferenceChanges(f.bob.id, { "sessions.showOthersPrivate": visible });
       invalidateOperatorRolePolicy(f.bob.id);
       f.aliceClient.connect.scopes = ["operator.admin"];
       f.bobClient.connect.scopes = ["operator.admin"];

@@ -6,8 +6,10 @@ import {
   type SessionActorStorageBinding,
 } from "../../../config/sessions/session-actor-storage-binding.js";
 import {
+  attributeDelegatedSessionCreator,
   buildSessionCreationStamp,
   inheritSessionGitContributorProfileIds,
+  sessionCreatorProfileId,
 } from "../../../config/sessions/session-entry-provenance.js";
 import {
   sessionEntryCommitGuardOptions,
@@ -168,6 +170,10 @@ export async function createInitialSubagentSession(input: {
         try {
           const parentTarget = params.parentTarget;
           const parentEntry = parentTarget.store[parentTarget.canonicalKey];
+          const privateCreator =
+            parentEntry?.visibility === "draft"
+              ? sessionCreatorProfileId(parentEntry.createdActor)
+              : undefined;
           const toolUsageRankingSeed =
             params.cfg.agents?.defaults?.experimental?.usageRankedToolIndex === true && parentEntry
               ? (getSessionToolUsageRanking(parentEntry.sessionId) ??
@@ -336,7 +342,13 @@ export async function createInitialSubagentSession(input: {
                   ...childSessionIdentity,
                   ...(toolUsageRankingSeed ? { toolUsageRankingSeed } : {}),
                   ...parentLineage,
-                  ...(parentEntry?.visibility === "draft" ? { visibility: "draft" as const } : {}),
+                  ...(parentEntry?.visibility === "draft"
+                    ? {
+                        visibility: "draft" as const,
+                        privateAccessRoot:
+                          parentEntry.privateAccessRoot ?? params.requesterInternalKey,
+                      }
+                    : {}),
                   ...(parentEntry?.skillLibrarySelections
                     ? {
                         skillLibrarySelections: parentEntry.skillLibrarySelections,
@@ -345,6 +357,14 @@ export async function createInitialSubagentSession(input: {
                   ...buildSessionCreationStamp({
                     via: "spawn",
                     ...params.creationPolicy,
+                    ...(privateCreator
+                      ? {
+                          actor: attributeDelegatedSessionCreator(
+                            params.creationPolicy.actor,
+                            privateCreator,
+                          ),
+                        }
+                      : {}),
                     ...(!params.incognito
                       ? {
                           inheritedGitContributorProfileIds: inheritSessionGitContributorProfileIds(

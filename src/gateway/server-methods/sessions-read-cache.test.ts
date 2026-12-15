@@ -131,7 +131,7 @@ it.each([
   { name: "broad", scopes: ["operator.read", "operator.write"] as const },
   { name: "session-only", scopes: ["operator.sessions.write"] as const },
 ])(
-  "rechecks invitation membership in a warm $name sidebar without exposing foreign drafts",
+  "rechecks invitation membership in a warm $name sidebar without exposing uninvited drafts",
   async ({ scopes }) => {
     await withOpenClawTestState({ scenario: "minimal", prepareProfileCatalog: true }, async () => {
       const profileId = ensureProfileForEmail("invited-reader@example.test").id;
@@ -179,13 +179,23 @@ it.each([
         });
       await list();
       const initial = await list();
-      expect(keys(initial).toSorted()).toEqual(["agent:main:invited", "agent:main:own"]);
-      expect(initial.totalCount).toBe(2);
+      expect(keys(initial).toSorted()).toEqual([
+        "agent:main:draft",
+        "agent:main:invited",
+        "agent:main:own",
+      ]);
+      expect(initial.totalCount).toBe(3);
       expect((await list(initial.rowsRevision)).rowsUnchanged).toBe(true);
+      await removeSessionMember({ agentId: "main", sessionKey: "agent:main:draft" }, profileId);
+      const sharedOnly = await list(initial.rowsRevision);
+      expect(sharedOnly.rowsUnchanged).toBeUndefined();
+      expect(sharedOnly.rowsRevision).not.toBe(initial.rowsRevision);
+      expect(keys(sharedOnly).toSorted()).toEqual(["agent:main:invited", "agent:main:own"]);
+      expect(sharedOnly.totalCount).toBe(2);
       await removeSessionMember({ agentId: "main", sessionKey: "agent:main:invited" }, profileId);
-      const revoked = await list(initial.rowsRevision);
+      const revoked = await list(sharedOnly.rowsRevision);
       expect(revoked.rowsUnchanged).toBeUndefined();
-      expect(revoked.rowsRevision).not.toBe(initial.rowsRevision);
+      expect(revoked.rowsRevision).not.toBe(sharedOnly.rowsRevision);
       expect(keys(revoked)).toEqual(["agent:main:own"]);
       expect(revoked.totalCount).toBe(1);
       await addSessionMember(

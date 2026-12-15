@@ -485,6 +485,16 @@ export function createSessionRowSelection(
         if (part) {
           invalidate(part);
         }
+        if (change === "membership") {
+          // Private children take their root's members, but only the root key is published.
+          for (const [childKey, child] of winners) {
+            const childPart =
+              child.row.entry.privateAccessRoot === key && partitionFor(childKey, child);
+            if (childPart) {
+              invalidate(childPart);
+            }
+          }
+        }
       }
     },
     createdEntries: (profileIds: ReadonlySet<string>): Iterable<SelectionTarget> => {

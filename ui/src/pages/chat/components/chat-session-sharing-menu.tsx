@@ -52,8 +52,7 @@ export function useChatSessionSharingMenu(
     );
   const showPermissions = () =>
     props.membersAvailable !== false &&
-    ((visibility() !== "shared" && visibility() !== "draft") ||
-      people().some((row) => row.invitedAccess));
+    (visibility() !== "shared" || people().some((row) => row.invitedAccess));
   const people = createMemo(() =>
     projectChatSessionSharingRoster(props).filter((row) => !row.owner),
   );

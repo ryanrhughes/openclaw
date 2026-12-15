@@ -108,6 +108,7 @@ import {
   sidebarRowsInputs,
   type SidebarProjectionHost,
 } from "./sidebar-projection-memo.ts";
+import { SidebarShowOthersPrivatePreference } from "./sidebar-show-others-private.ts";
 import type { SidebarSnapshotModel } from "./sidebar-snapshot-model.ts";
 import { mountedViewerSessionKeys } from "./solid/viewer-facepile.tsx";
 
@@ -275,6 +276,22 @@ export abstract class AppSidebarSessionNavigationElement extends AppSidebarBase 
     this.invalidate();
   }
 
+  private sessionsShowOthersPrivate = false;
+  private readonly showOthersPrivate = new SidebarShowOthersPrivatePreference(
+    () => this.sessionsShowOthersPrivate,
+    (show) => {
+      this.sessionsShowOthersPrivate = show;
+      this.invalidate();
+    },
+  );
+  get sessionsShowOthersPrivateOption(): boolean | undefined {
+    return this.showOthersPrivate.option(this.context.gateway.snapshot);
+  }
+  setSessionsShowOthersPrivate(show: boolean) {
+    void this.showOthersPrivate.save(this.context.gateway.snapshot.client, show, () =>
+      this.sessionData.refreshSidebarSessions(),
+    );
+  }
   sessionsShowCron: boolean = loadStoredSidebarSessionsShowCron();
   sessionsShowPreview: boolean = loadStoredSidebarSessionsShowPreview();
   sessionsShowSystem: boolean = loadStoredSidebarSessionsShowSystem();

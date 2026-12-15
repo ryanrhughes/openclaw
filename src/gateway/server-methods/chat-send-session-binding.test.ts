@@ -520,7 +520,8 @@ it("grants skill authoring to the first message typed after a Control UI reconne
 it.each([
   { sender: "owner", grant: "none", device: "America/Los_Angeles", utcHour: 14 },
   { sender: "owner", grant: "read", device: "America/Los_Angeles", utcHour: 14 },
-  { sender: "owner", grant: "draft", device: "America/Los_Angeles", utcHour: 14 },
+  { sender: "owner", grant: "private-solo", device: "America/Los_Angeles", utcHour: 14 },
+  { sender: "owner", grant: "draft", device: "America/Los_Angeles", utcHour: 17 },
   { sender: "owner", grant: "legacy", device: "America/Los_Angeles", utcHour: 17 },
   { sender: "invitee", grant: "send", device: "Pacific/Kiritimati", utcHour: 19 },
 ] as const)(
@@ -555,10 +556,10 @@ it.each([
       await upsertSessionEntryCore(scope, {
         sessionId: "reminder-session",
         updatedAt: 1,
-        visibility: grant === "draft" ? "draft" : "shared",
+        visibility: grant === "draft" || grant === "private-solo" ? "draft" : "shared",
         createdActor: { type: "human", source: "profile", id: owner.id },
       });
-      if (grant !== "none") {
+      if (grant !== "none" && grant !== "private-solo") {
         addSessionMember(scope, {
           identityId: guest.id,
           addedBy: owner.id,
@@ -591,7 +592,7 @@ it.each([
         );
         options = await entered.promise;
         expect(options.ctx.SenderTimeZone).toBe(
-          grant === "send" || grant === "legacy" ? device : undefined,
+          grant === "send" || grant === "legacy" || grant === "draft" ? device : undefined,
         );
         const tz = options.ctx.SenderTimeZone ?? options.cfg.agents?.defaults?.userTimezone;
         expect(

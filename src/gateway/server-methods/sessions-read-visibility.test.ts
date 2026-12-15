@@ -602,7 +602,7 @@ test("sessions.describe preserves caller roles and sessions.get hides foreign dr
       name: "member",
       client: identifiedClient(memberId),
       cfg: roleConfig("view"),
-      hidden: true,
+      hidden: false,
       sharedRole: "member",
     },
     {
@@ -624,7 +624,7 @@ test("sessions.describe preserves caller roles and sessions.get hides foreign dr
       name: "no roles",
       client: identifiedClient(profileId("draft-outsider")),
       cfg: {},
-      hidden: false,
+      hidden: true,
       sharedRole: "viewer",
     },
   ] as const;

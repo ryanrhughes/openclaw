@@ -83,7 +83,7 @@ export function requireVisibleSuggestionRole(params: {
     params.respond(false, undefined, incognitoError);
     return null;
   }
-  if (resolveSessionVisibility(target.entry) !== "draft") {
+  if (resolveSessionVisibility(target.entry) !== "draft" || sharing.canReadTarget(target)) {
     return role;
   }
   const error = sharing.authorizeTarget(target);

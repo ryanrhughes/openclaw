@@ -112,7 +112,7 @@ it("validates per-recipient mention grants while preserving legacy recipient eli
                 ),
               ),
             ).toBe(
-              visibility !== "draft" && others !== "none" && (others !== "invited" || present),
+              others !== "none" && (present || (visibility !== "draft" && others !== "invited")),
             );
           }
         }

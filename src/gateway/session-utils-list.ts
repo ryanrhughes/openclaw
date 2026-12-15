@@ -658,9 +658,9 @@ export function prepareProjectedSessionList(params: {
       : undefined,
   });
   const identity = gatewayClientSessionCreator(client ?? null)?.id;
-  const disclose = client === undefined ? undefined : presentation.sharing.entryFilter;
+  const disclose = client === undefined ? undefined : presentation.sharing.discoveryFilter;
   const invited = presentation.sharing.sessionCap === "invited";
-  const invitee = invited ? presentation.sharing.identity?.id : undefined;
+  const invitee = disclose ? presentation.sharing.identity?.id : undefined;
   const visibility = disclose && !invited ? params.visibility : undefined;
   const { personalPins } = params;
   const personalPinRank = createPersonalSessionPinRank(personalPins, now);
@@ -757,20 +757,23 @@ export function prepareProjectedSessionList(params: {
       !disclose && opts.hasBoard === undefined && !opts.activeOnly
         ? undefined
         : (key, entry, row) => {
-            let visible = visibility?.get(entry);
+            const memo = entry.visibility === "draft" ? undefined : visibility;
+            let visible = memo?.get(entry);
             if (visible === undefined && disclose) {
               const storeKey = row.storeKey ?? key;
               visible = disclose(
                 storeKey,
                 entry,
                 invitee !== undefined &&
+                  (invited || entry.visibility === "draft") &&
+                  !presentation.sharing.isCreator(entry.createdActor) &&
                   projection.hasMembership(
                     prepared.getTarget(key)!.storeTarget.storePath,
                     storeKey,
                     invitee,
                   ),
               );
-              visibility?.set(entry, visible);
+              memo?.set(entry, visible);
             }
             return (
               visible !== false &&

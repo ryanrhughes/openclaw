@@ -44,6 +44,7 @@ import {
   emitGatewaySessionEndPluginHook,
   emitGatewaySessionStartPluginHook,
 } from "../session-lifecycle-plugin-hooks.js";
+import { resolveNewSessionVisibility } from "../session-profile-preferences.js";
 import { resolveAgentSessionWorkStartBlock } from "./agent-handler-helpers.js";
 
 export type AgentSessionPersistResult = {
@@ -219,13 +220,26 @@ export async function persistAgentSessionPhase(
             }
           : params.creation;
       const sandbox = freshEntry ? undefined : resolveCreatorSandbox(params.cfg, delegatedCreation);
+      const visibility = freshEntry
+        ? undefined
+        : resolveNewSessionVisibility({
+            cfg: params.cfg,
+            creator: delegatedCreation.actor,
+            explicit: params.entry?.visibility,
+            isMainSession: params.canonicalSessionKey === params.mainSessionKey,
+          });
       const effectivePatch = freshEntry
         ? { ...lifecyclePatch, ...rotationLineage }
         : {
             ...lifecyclePatch,
             ...buildSessionCreationStamp(
-              sandbox ? { ...delegatedCreation, sandbox } : params.creation,
+              sandbox
+                ? { ...delegatedCreation, sandbox }
+                : visibility === "draft"
+                  ? delegatedCreation
+                  : params.creation,
             ),
+            ...(visibility ? { visibility } : {}),
           };
       createdNewEntry = freshEntry === undefined;
       const merged = mergeSessionEntry(freshEntry, effectivePatch);

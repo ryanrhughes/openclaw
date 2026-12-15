@@ -471,6 +471,13 @@ export function renderSidebarSessionSortMenuForMenus(
                 }
               />
             </div>
+            {host.sessionsShowOthersPrivateOption !== undefined &&
+              switchItem(
+                "sidebar-sessions-others-private",
+                () => t("sessionsView.showOthersPrivateSessions"),
+                () => host.sessionsShowOthersPrivateOption === true,
+                (show) => host.setSessionsShowOthersPrivate(show),
+              )}
             {switchItem(
               "sidebar-sessions-cron",
               () => t("sessionsView.showCronSessions"),

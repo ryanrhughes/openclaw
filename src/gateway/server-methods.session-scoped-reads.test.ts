@@ -460,9 +460,7 @@ describe("narrow session read owners", () => {
             extraHandlers: sessionReadHandlers,
           });
           expect(respond).toHaveBeenCalledExactlyOnceWith(true, {
-            session: roles
-              ? null
-              : expect.objectContaining({ key: "agent:main:read-foreign-draft" }),
+            session: null,
           });
         },
         { cfg: roles ? rolePolicyConfig() : {} },

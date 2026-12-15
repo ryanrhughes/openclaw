@@ -113,6 +113,7 @@ import {
 } from "./session-lifecycle-preparation.js";
 import { loadSessionLifecycleRuntime } from "./session-lifecycle-runtime-loader.js";
 import { resolvePluginSessionOwnershipError } from "./session-plugin-ownership.js";
+import { resolveNewSessionVisibility } from "./session-profile-preferences.js";
 import { prepareSessionPublicShareGrant } from "./session-publication-grant.js";
 import * as sessionAgent from "./session-request-agent.js";
 import {
@@ -526,8 +527,20 @@ async function createGatewaySessionInScope(
       return targetRead;
     }
     const currentTargetEntry = targetRead.value;
+    const visibilityParams = {
+      ...params,
+      defaultVisibility:
+        params.defaultVisibility ??
+        resolveNewSessionVisibility({
+          cfg: params.getCurrentConfig?.() ?? params.cfg,
+          creator: creation?.actor,
+          isMainSession:
+            target.canonicalKey ===
+            resolveAgentMainSessionKey({ cfg: params.cfg, agentId: target.agentId }),
+        }),
+    };
     const visibilityAdmission = resolveSessionCreateVisibility(
-      params,
+      visibilityParams,
       currentTargetEntry,
       currentParentSessionEntry,
     );
@@ -677,7 +690,7 @@ async function createGatewaySessionInScope(
           return freshSessionError;
         }
         const visibility = resolveSessionCreateVisibility(
-          params,
+          visibilityParams,
           existingEntry,
           currentParentSessionEntry,
         );
@@ -687,7 +700,7 @@ async function createGatewaySessionInScope(
         if (!existingEntry && visibility.value) {
           validateVisibility = () => {
             const current = resolveSessionCreateVisibility(
-              params,
+              visibilityParams,
               undefined,
               currentParentSessionEntry,
             );

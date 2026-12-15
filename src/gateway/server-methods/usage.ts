@@ -65,6 +65,7 @@ import { createSessionListEntryFilter } from "../session-sharing.js";
 import { gatewayClientSessionCreator } from "./gateway-client-identity.js";
 import { loadUsageStatusStaleWhileRevalidate } from "./models-auth-status-usage-cache.js";
 import { respondError } from "./response.js";
+import { retainSessionScopedRead } from "./session-scoped-read.js";
 import type { GatewayRequestHandlers } from "./types.js";
 import { formatDateLabel, resolveDayBucket } from "./usage-date-range.js";
 import {
@@ -167,10 +168,14 @@ export const usageHandlers: GatewayRequestHandlers = {
     const { interpretation: dateInterpretation, range } = dateRange;
     const config = context.getRuntimeConfig();
     const sessionCap = operatorSessionCap(client ?? null, config);
+    const filterDiscovery = Boolean(
+      createSessionListEntryFilter({ client: client ?? null, cfg: config, discovery: true }),
+    );
     const visibilityFilter: Parameters<typeof selectUsageSessions>[0]["visibilityFilter"] =
-      sessionCap !== undefined
+      filterDiscovery
         ? (key, entry, target) =>
             createSessionListEntryFilter({
+              discovery: true,
               client: client ?? null,
               cfg: context.getRuntimeConfig(),
               membership:
@@ -194,7 +199,9 @@ export const usageHandlers: GatewayRequestHandlers = {
           ? { sessionCap: "none" as const }
           : { profileId: boundary.profileId, sessionCap };
     const profileId = gatewayClientSessionCreator(client ?? null)?.id;
-    const visibilityIdentity = sessionCap && profileId ? `${profileId}:${sessionCap}` : undefined;
+    const visibilityIdentity = profileId
+      ? `${profileId}:${sessionCap}:${filterDiscovery}`
+      : undefined;
     const { startMs, endMs, includeUntimestamped } = range;
     const dayBucket = resolveDayBucket(dateInterpretation, range.civilDays);
     const limit = activity ? 0 : p.projection === "overview" ? 50 : (p.limit ?? 50);
@@ -259,6 +266,7 @@ export const usageHandlers: GatewayRequestHandlers = {
     const groupingMode: UsageGroupingMode =
       p.groupBy === "family" || p.includeHistorical === true ? "family" : "instance";
     const sqlOverview: UsageOverviewSqlPageOrder | undefined =
+      (!filterDiscovery || sqlViewer !== undefined) &&
       p.projection === "overview" &&
       !includeContextWeight &&
       !specificKey &&
@@ -600,7 +608,7 @@ export const usageHandlers: GatewayRequestHandlers = {
       };
       const readVisibleRows = () => {
         const currentConfig = context.getRuntimeConfig();
-        const { entryFilter: currentFilter, sessionCap: currentSessionCap } =
+        const { discoveryFilter: currentFilter, sessionCap: currentSessionCap } =
           prepareProjectedSessionSharing({
             cfg: currentConfig,
             client: client ?? null,
@@ -936,7 +944,8 @@ export const usageHandlers: GatewayRequestHandlers = {
       contextReads.forEach((read) => read?.release());
     }
   }),
-  "sessions.usage.timeseries": async ({ respond, params, context }) => {
+  "sessions.usage.timeseries": async (options) => {
+    const { respond, params, context } = options;
     const resolved = await resolveSessionUsageFileOrRespond(
       params,
       "timeseries",
@@ -969,24 +978,37 @@ export const usageHandlers: GatewayRequestHandlers = {
         dayBucket: resolveDayBucket(dates.interpretation),
       };
     }
-    const timeseries = await loadSessionUsageTimeSeries({
-      ...resolved,
-      filter,
-      maxPoints: 200,
+    const access = await retainSessionScopedRead(options, resolved.key, resolved.agentId, {
+      requireMaterialized: true,
     });
+    try {
+      if (access && access.prepared.entry?.sessionId !== resolved.sessionId) {
+        respondError(respond, ErrorCodes.INVALID_REQUEST, "Session changed while reading usage");
+        return;
+      }
+      const timeseries = await loadSessionUsageTimeSeries({
+        ...resolved,
+        filter,
+        maxPoints: 200,
+      });
 
-    if (!timeseries) {
-      respondError(
-        respond,
-        ErrorCodes.INVALID_REQUEST,
-        `No chat history found for session: ${resolved.key}`,
-      );
-      return;
+      if (!timeseries) {
+        respondError(
+          respond,
+          ErrorCodes.INVALID_REQUEST,
+          `No chat history found for session: ${resolved.key}`,
+        );
+        return;
+      }
+
+      access?.assertCurrent();
+      respond(true, timeseries, undefined);
+    } finally {
+      access?.release();
     }
-
-    respond(true, timeseries, undefined);
   },
-  "sessions.usage.logs": async ({ respond, params, context }) => {
+  "sessions.usage.logs": async (options) => {
+    const { respond, params, context } = options;
     const limit =
       typeof params?.limit === "number" && Number.isFinite(params.limit)
         ? Math.min(params.limit, 1000)
@@ -1001,8 +1023,20 @@ export const usageHandlers: GatewayRequestHandlers = {
     if (!resolved) {
       return;
     }
-    const logs = await loadSessionLogs({ ...resolved, limit });
+    const access = await retainSessionScopedRead(options, resolved.key, resolved.agentId, {
+      requireMaterialized: true,
+    });
+    try {
+      if (access && access.prepared.entry?.sessionId !== resolved.sessionId) {
+        respondError(respond, ErrorCodes.INVALID_REQUEST, "Session changed while reading usage");
+        return;
+      }
+      const logs = await loadSessionLogs({ ...resolved, limit });
 
-    respond(true, { logs: logs ?? [] }, undefined);
+      access?.assertCurrent();
+      respond(true, { logs: logs ?? [] }, undefined);
+    } finally {
+      access?.release();
+    }
   },
 };

@@ -6,7 +6,10 @@ import {
   upsertSessionEntryCore,
 } from "../../config/sessions/session-accessor.js";
 import * as entryReads from "../../config/sessions/session-entry-read-runtime.js";
-import { addSessionMember } from "../../config/sessions/session-sharing-store.native.js";
+import {
+  addSessionMember,
+  removeSessionMember,
+} from "../../config/sessions/session-sharing-store.native.js";
 import * as transcriptSearch from "../../config/sessions/session-transcript-search.js";
 import type { OpenClawConfig } from "../../config/types.openclaw.js";
 import { ensureProfileForEmail } from "../../state/user-profiles.js";
@@ -22,8 +25,8 @@ import type { RespondFn } from "./types.js";
 
 afterEach(() => vi.restoreAllMocks());
 
-it.each(["cap downgrade", "draft transition"] as const)(
-  "withholds legacy search hits and page metadata after %s during final preparation",
+it.each(["cap downgrade", "draft transition", "private invitation revoked"] as const)(
+  "rechecks legacy search hits and page metadata after %s during final preparation",
   async (change) => {
     await withOpenClawTestState({ scenario: "minimal", prepareProfileCatalog: true }, async () => {
       const owner = ensureProfileForEmail("legacy-search-owner@example.test");
@@ -87,7 +90,7 @@ it.each(["cap downgrade", "draft transition"] as const)(
           }),
         );
         let searched = false;
-        let downgraded = false;
+        let changed = false;
         const search = transcriptSearch.searchSessionTranscripts;
         vi.spyOn(transcriptSearch, "searchSessionTranscripts").mockImplementation(
           async (...args) => {
@@ -100,22 +103,34 @@ it.each(["cap downgrade", "draft transition"] as const)(
         vi.spyOn(entryReads, "readSessionEntrySummariesInWorker").mockImplementation(
           async (...args) => {
             const result = await read(...args);
-            if (searched && !downgraded) {
+            if (searched && !changed) {
               if (change === "cap downgrade") {
                 cfg = config("none");
                 setRuntimeConfigSnapshot(cfg);
               } else {
                 await upsertSessionEntryCore(scope, { visibility: "draft" });
+                if (change === "private invitation revoked") {
+                  removeSessionMember(scope, member.id);
+                }
               }
-              downgraded = true;
+              changed = true;
             }
             return result;
           },
         );
         const response = await call();
-        expect(downgraded).toBe(true);
+        expect(changed).toBe(true);
         expect(client.connect.scopes).toEqual(["operator.read"]);
-        expect(response).toHaveBeenCalledExactlyOnceWith(true, { results: [] });
+        if (change === "draft transition") {
+          expect(response).toHaveBeenCalledExactlyOnceWith(true, {
+            results: [expect.objectContaining({ sessionKey: scope.sessionKey })],
+            indexing: true,
+            truncated: true,
+            archivedTranscriptsExcluded: 7,
+          });
+        } else {
+          expect(response).toHaveBeenCalledExactlyOnceWith(true, { results: [] });
+        }
       } finally {
         await disposeSessionReadContexts();
       }

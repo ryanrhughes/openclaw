@@ -262,7 +262,7 @@ it.each([
   ],
   [
     "chat.sessionSharing.publishDraft",
-    "Publish draft",
+    "Share with team",
     () => import("../pages/chat/components/chat-session-sharing-menu.tsx"),
   ],
   [

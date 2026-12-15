@@ -40,7 +40,7 @@ it("matches current role, mutation, suggestion, visibility, and permission-level
               const canMutate =
                 !(others === "none" && !creator && !admin) &&
                 (visibility === "draft"
-                  ? creator || admin
+                  ? creator || admin || present
                   : role !== "viewer" ||
                     (visibility === "shared" && !["invited", "view", "suggest"].includes(others)));
               const canSuggest = !sessionSuggestionAddPermissionError(role, others, visibility);
@@ -119,7 +119,7 @@ it("matches current role, mutation, suggestion, visibility, and permission-level
   expect(compared).toBe(480);
 });
 
-it("clamps only opted-in invited grants, defaults NULL to read, and keeps private sessions hidden", () => {
+it("clamps only opted-in invited grants, defaults NULL to read, and applies the ceiling to private sessions", () => {
   for (const ceiling of ["read", "suggest", "send"] as const) {
     for (const stored of [undefined, "read", "suggest", "send"] as const) {
       for (const visibility of [
@@ -142,9 +142,7 @@ it("clamps only opted-in invited grants, defaults NULL to read, and keeps privat
           member: { present: true, access: stored },
           visibility,
         };
-        expect(resolveSessionMemberAccess(facts).access).toBe(
-          visibility === "draft" ? "none" : expected,
-        );
+        expect(resolveSessionMemberAccess(facts).access).toBe(expected);
         expect(resolveSessionMemberAccess({ ...facts, member: { present: false } }).access).toBe(
           "none",
         );
@@ -191,9 +189,9 @@ it("uses stored invited levels for collaboration without granting management", (
         },
       );
       const access = sharing.accessForTarget(target);
-      const visible = visibility !== "draft";
-      expect(access.canMutate).toBe(visible && level === "send");
-      expect(access.canSuggest).toBe(visible && (level === "suggest" || level === "send"));
+
+      expect(access.canMutate).toBe(level === "send");
+      expect(access.canSuggest).toBe(level === "suggest" || level === "send");
       expect(access.canReact).toBe(access.canSuggest);
       expect(access.canType).toBe(access.canSuggest);
       expect(!sessionSuggestionAddPermissionError("member", "invited", visibility, access)).toBe(
@@ -228,15 +226,15 @@ it("bounds view and suggest roles by the invitation ceiling only in member sessi
             policy: capped,
             member: { present: true, access: level },
           });
-          const visible = visibility !== "draft";
+
           expect(access.invitedAccessCeiling).toBe("send");
-          expect(access.canRead).toBe(visible);
-          expect(access.canMutate).toBe(visible && level === "send");
+          expect(access.canRead).toBe(true);
+          expect(access.canMutate).toBe(level === "send");
           const suggestFloor = others === "suggest" && visibility === "suggest";
           const effective =
             level === "send" ? "send" : suggestFloor ? "suggest" : (level ?? "read");
-          expect(access.access).toBe(visible ? effective : "none");
-          expect(access.canSuggest).toBe(visible && effective !== "read");
+          expect(access.access).toBe(effective);
+          expect(access.canSuggest).toBe(effective !== "read");
         }
       }
     }

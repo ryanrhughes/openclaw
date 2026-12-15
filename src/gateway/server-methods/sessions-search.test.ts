@@ -445,7 +445,7 @@ describe("sessions.search gateway method", () => {
     expect(searchSessionTranscriptsMock).not.toHaveBeenCalled();
   });
 
-  it.each([false, true])("deduplicates retired copies (identified: %s)", async (identified) => {
+  it.each([false, true])("checks retired copies (identified: %s)", async (identified) => {
     resolveExistingAgentSessionStoreTargetsAsyncMock.mockResolvedValue([
       { agentId: "retired", storePath: "/stores/retired-a/sessions.json" },
       { agentId: "retired", storePath: "/stores/retired-b/sessions.json" },
@@ -488,8 +488,20 @@ describe("sessions.search gateway method", () => {
       identified ? "legacy-search-viewer" : undefined,
     );
 
-    expect(searchSessionTranscriptsMock).toHaveBeenCalledTimes(2);
     expect(resolveExistingAgentSessionStoreTargetsAsyncMock).toHaveBeenCalledOnce();
+    if (identified) {
+      expect(respond).toHaveBeenCalledWith(
+        false,
+        undefined,
+        expect.objectContaining({
+          code: "UNAVAILABLE",
+          message: expect.stringContaining("duplicate rows"),
+        }),
+      );
+      expect(searchSessionTranscriptsMock).not.toHaveBeenCalled();
+      return;
+    }
+    expect(searchSessionTranscriptsMock).toHaveBeenCalledTimes(2);
     expect(searchSessionTranscriptsMock).toHaveBeenNthCalledWith(1, {
       agentId: "retired",
       query: "needle",

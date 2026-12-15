@@ -89,7 +89,11 @@ function selectChatSessionSharingItem(
   if (permission.invitedAccess) {
     return props.onMemberAccessChange?.(identityId, access);
   }
-  if (props.session.visibility !== "read-only" && props.session.visibility !== "suggest") {
+  if (
+    props.session.visibility !== "read-only" &&
+    props.session.visibility !== "suggest" &&
+    props.session.visibility !== "draft"
+  ) {
     return { status: "unavailable" };
   }
   const member = level === "send";
@@ -219,7 +223,9 @@ export function projectChatSessionSharingRoster(
   const identities = new Map(result?.identities.map((identity) => [identity.id, identity]));
   const toolGrants = projectChatSessionToolGrants(result);
   const invitationOnly =
-    input.session?.visibility !== "read-only" && input.session?.visibility !== "suggest";
+    input.session?.visibility !== "read-only" &&
+    input.session?.visibility !== "suggest" &&
+    input.session?.visibility !== "draft";
   const rows: ChatSessionSharingRosterRow[] = (result?.permissions ?? [])
     .flatMap((permission) => {
       const identity = identities.get(permission.identityId);

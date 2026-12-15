@@ -5,6 +5,7 @@ import type { HumanMention } from "../../lib/chat/chat-types.ts";
 import { createComposerDraftSource } from "../../lib/chat/composer-draft-changes.ts";
 import { updateHumanMentions } from "../../lib/chat/human-mentions.ts";
 import { formatUiError } from "../../lib/format-error.ts";
+import { isGatewayMethodAdvertised } from "../../lib/gateway-methods.ts";
 import {
   readSessionMethodAccess,
   type SessionMethodAccess,
@@ -25,6 +26,7 @@ import type { DraftSessionCreateOverrides, NewSessionVisibility } from "./create
 import { retainCreatedComposer } from "./creation-composer-registry.ts";
 import { CreationComposer } from "./creation-composer.ts";
 import { buildSelectedSessionCreateParams } from "./draft-create-params.ts";
+import { readDefaultSessionVisibility } from "./draft-default-visibility.ts";
 import type { DraftGatewayState } from "./draft-gateway-state.ts";
 import { NewSessionDraftPersistence, type NewSessionDraftHandoff } from "./draft-persistence.ts";
 import type { DraftPlaceState } from "./draft-place-state.ts";
@@ -63,6 +65,36 @@ registerNewSessionSetupEnglish();
 
 export class DraftSubmissionFlow {
   private visibilityValue: NewSessionVisibility = "normal";
+  private visibilityTouched = false;
+  private defaultVisibilityClient?: DraftGatewayState["client"];
+  private defaultPrivate = false;
+
+  loadDefaultVisibility() {
+    const snapshot = this.read().context?.gateway.snapshot;
+    const client =
+      snapshot && isGatewayMethodAdvertised(snapshot, "users.prefs.get") === true
+        ? this.gateway.client
+        : null;
+    if (client === this.defaultVisibilityClient) {
+      return;
+    }
+    this.defaultVisibilityClient = client;
+    this.defaultPrivate = false;
+    if (!client) {
+      return;
+    }
+    void readDefaultSessionVisibility(client).then((loaded) => {
+      if (client !== this.gateway.client || client !== this.defaultVisibilityClient || !loaded.ok) {
+        return;
+      }
+      this.defaultPrivate = loaded.value === "private";
+      if (!this.visibilityTouched && this.visibilityValue !== "incognito") {
+        this.visibilityValue = this.defaultPrivate ? "draft" : "normal";
+        this.callbacks.changed();
+      }
+    });
+  }
+
   private messageText = "";
 
   private updateMessage(message: string) {
@@ -133,7 +165,11 @@ export class DraftSubmissionFlow {
       (state, resetVisibility) =>
         this.restoreDraftState({
           ...state,
-          visibility: resetVisibility ? "normal" : this.visibilityValue,
+          visibility: resetVisibility
+            ? this.defaultPrivate
+              ? "draft"
+              : "normal"
+            : this.visibilityValue,
         }),
       () => this.setError(chatComposerDraftStorageError()),
     );
@@ -233,6 +269,7 @@ export class DraftSubmissionFlow {
   }
 
   setVisibility(visibility: NewSessionVisibility) {
+    this.visibilityTouched = true;
     this.startedSession.current = null;
     const wasIncognito = this.visibilityValue === "incognito";
     const publish = this.callbacks.changed;
@@ -281,6 +318,7 @@ export class DraftSubmissionFlow {
       toolOverrides: this.capabilities.toolOverrides,
       permissionMode: this.permissionMode,
       visibility: options.visibility ?? this.visibility,
+      explicitShared: this.visibilityTouched,
       catalogId: this.read().data?.catalogId,
       category: catalog.resolvedGroupName(this.read().data, this.read().context?.sessions),
     });
@@ -366,7 +404,8 @@ export class DraftSubmissionFlow {
     this.submissionOutcomeUnknown = preservePendingPlacement
       ? (this.submissionOutcomeUnknown ?? "placement-interrupted")
       : null;
-    this.visibilityValue = "normal";
+    this.visibilityValue = this.defaultPrivate ? "draft" : "normal";
+    this.visibilityTouched = false;
     this.capabilities.reset();
     this.permissionMode = undefined;
     this.attachmentDraft.reset();

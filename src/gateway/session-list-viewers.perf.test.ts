@@ -436,7 +436,7 @@ test("preserves viewer pages across publications while bounding shared predicate
       [
         viewerPage("b a c", "b c f a", "a f c b", "owner owner viewer"),
         viewerPage("c f", "c f a", "a f c", "owner viewer"),
-        viewerPage("f b c", "b c f a", "a f c b", "admin admin admin"),
+        viewerPage("f c", "c f a", "a f c", "admin admin"),
       ],
       [
         viewerPage("b d", "d b", "b d", "owner viewer"),

@@ -237,7 +237,8 @@ describe("chat session sharing menu", () => {
       "shared",
     ] as const) {
       render({ ...props, session: sharingSession({ visibility }) }, root);
-      const visible = visibility === "read-only" || visibility === "suggest";
+      const visible =
+        visibility === "read-only" || visibility === "suggest" || visibility === "draft";
       expect(Boolean(part(root, "sharing-permissions"))).toBe(visible);
       expect(Boolean(item(root, "permission:alice"))).toBe(visible);
       expect(Boolean(root.querySelector('[aria-label="Search people…"]'))).toBe(visible);

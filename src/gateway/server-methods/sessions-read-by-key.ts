@@ -15,7 +15,6 @@ import { captureAgentHarnessLifecycleHooks } from "../../agents/harness/registry
 import { readSessionPendingInputReceiptsInWorker } from "../../config/sessions/session-pending-input-receipts.js";
 import { isIncognitoSessionKey } from "../../routing/session-key.js";
 import { projectOperatorModelRead } from "../operator-model-presentation.js";
-import { hasOperatorBoundary } from "../operator-role-policy.js";
 import { resolveRequestedSessionAgentId } from "../session-request-agent.js";
 import { withReadySessionRows } from "../session-row-prepared-read.js";
 import { prepareSessionRowPublication } from "../session-row-presentation.js";
@@ -92,11 +91,7 @@ export const sessionByKeyReadHandlers: GatewayRequestHandlers = {
         return undefined;
       }
       const record = read.describe(query);
-      if (
-        !record ||
-        (hasOperatorBoundary(client, read.state.policyConfig) &&
-          !presentation.sharing.canReadTarget(presentation.target(query)!))
-      ) {
+      if (!record || !presentation.sharing.canReadTarget(presentation.target(query)!)) {
         respond(true, { session: null });
         return undefined;
       }
@@ -205,8 +200,7 @@ export const sessionByKeyReadHandlers: GatewayRequestHandlers = {
             !current ||
             current.entry.sessionId !== entry.sessionId ||
             current.entry.lifecycleRevision !== entry.lifecycleRevision ||
-            (hasOperatorBoundary(client, read.state.policyConfig) &&
-              !presentation.sharing.canReadTarget(presentation.target(query)!))
+            !presentation.sharing.canReadTarget(presentation.target(query)!)
           ) {
             respond(true, { session: null });
             return;
@@ -282,14 +276,12 @@ export const sessionByKeyReadHandlers: GatewayRequestHandlers = {
       }
       const record = read.describe({ key, agentId: requested.agentId });
       const policyConfig = read.state.policyConfig;
-      const boundaryFilter = hasOperatorBoundary(client, policyConfig)
-        ? createSessionListEntryFilter({
-            client,
-            cfg: policyConfig,
-            membership: record?.membership,
-            pluginOwnerId: client?.internal?.pluginRuntimeOwnerId,
-          })
-        : undefined;
+      const boundaryFilter = createSessionListEntryFilter({
+        client,
+        cfg: policyConfig,
+        membership: record?.membership,
+        pluginOwnerId: client?.internal?.pluginRuntimeOwnerId,
+      });
       if (!record?.entry.sessionId || boundaryFilter?.(record.key, record.entry) === false) {
         respond(true, empty, undefined);
         return undefined;
@@ -330,14 +322,12 @@ export const sessionByKeyReadHandlers: GatewayRequestHandlers = {
         ? read.describe({ key, agentId: requested.agentId }, selected)
         : undefined;
       const policyConfig = read.state.policyConfig;
-      const boundaryFilter = hasOperatorBoundary(client, policyConfig)
-        ? createSessionListEntryFilter({
-            client,
-            cfg: policyConfig,
-            membership: current?.membership,
-            pluginOwnerId: client?.internal?.pluginRuntimeOwnerId,
-          })
-        : undefined;
+      const boundaryFilter = createSessionListEntryFilter({
+        client,
+        cfg: policyConfig,
+        membership: current?.membership,
+        pluginOwnerId: client?.internal?.pluginRuntimeOwnerId,
+      });
       if (
         !current ||
         current.agentId !== selected.agentId ||

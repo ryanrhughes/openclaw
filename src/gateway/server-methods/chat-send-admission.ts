@@ -178,6 +178,7 @@ export async function admitChatSend(
   const preparedGoalEntry =
     request.goalStart && !entry && !requestedSessionId
       ? await prepareChatSendSessionEntry({
+          sessionKey,
           cfg: session.cfg,
           client,
           agentId,

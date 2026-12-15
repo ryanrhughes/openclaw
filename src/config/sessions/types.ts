@@ -231,6 +231,8 @@ type SessionEntryCore = SessionEntryProvenance &
   Pick<SessionRow, "permissionMode" | "sandboxMode" | "nativeRuntimeConsent" | "sessionRoot"> & {
     fullAccessConsentSessionId?: string;
     visibility?: NonNullable<SessionRow["visibility"]>;
+    /** Private root session whose members also reach this inherited-private child session. */
+    privateAccessRoot?: string;
     lastHeartbeatText?: string;
     lastHeartbeatSentAt?: number;
     heartbeatIsolatedBaseSessionKey?: string;

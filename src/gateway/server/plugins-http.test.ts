@@ -597,11 +597,7 @@ describe("plugin HTTP authenticated session reads", () => {
           key: sessionKey("shared"),
           sharingRole: "viewer",
         });
-        await expectSession(
-          dispatch,
-          "foreign-draft",
-          roles ? null : { key: sessionKey("foreign-draft"), sharingRole: "viewer" },
-        );
+        await expectSession(dispatch, "foreign-draft", null);
         expect(
           await dispatch("sessions.describe", "agent:main:dashboard:incognito-http-reader"),
         ).toMatchObject({ ok: false });

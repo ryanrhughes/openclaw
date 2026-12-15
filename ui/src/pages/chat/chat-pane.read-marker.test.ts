@@ -221,10 +221,10 @@ describe("chat pane read markers", () => {
       session: { visibility: "shared" as const, sharingRole: "viewer" as const },
     },
     {
-      name: "draft member participation",
+      name: "draft viewer participation",
       methods: ["sessions.patch"],
       scopes: ["operator.write"],
-      session: { visibility: "draft" as const, sharingRole: "member" as const },
+      session: { visibility: "draft" as const, sharingRole: "viewer" as const },
     },
     {
       name: "foreign session with narrow write scope",
@@ -247,6 +247,7 @@ describe("chat pane read markers", () => {
 
   it.each([
     { visibility: "read-only", sharingRole: "member", scopes: ["operator.write"] },
+    { visibility: "draft", sharingRole: "member", scopes: ["operator.write"] },
     { visibility: "draft", sharingRole: "owner", scopes: ["operator.write"] },
     { visibility: "draft", sharingRole: "owner", scopes: ["operator.sessions.write"] },
   ] as const)("acknowledges unread state for $visibility $sharingRole", (session) => {

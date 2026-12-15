@@ -102,7 +102,11 @@ describe("retained transcript sharing", () => {
           await addSessionMember(scope, { identityId: viewer, addedBy: "creator" });
           await visible("after invitation");
           await upsertSessionEntryCore(scope, { visibility: "draft" });
+          await visible("invitation retained in private session");
+          await removeSessionMember(scope, viewer);
           await hidden();
+          await addSessionMember(scope, { identityId: viewer, addedBy: "creator" });
+          await visible("invited again while private");
           await upsertSessionEntryCore(scope, { visibility: "shared" });
           await visible("after restoring shared visibility");
           await removeSessionMember(scope, viewer);
