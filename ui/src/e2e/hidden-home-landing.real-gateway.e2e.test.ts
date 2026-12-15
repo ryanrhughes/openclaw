@@ -197,6 +197,9 @@ suite.define(() => {
           homeKey,
         );
         await member.goto(suite.server.baseUrl);
+        await waitForControlUiGatewayReady(member);
+        await expect.poll(() => new URL(member.url()).pathname).toBe("/home");
+        await member.goto(new URL("chat", suite.server.baseUrl).href);
         await expect.poll(() => new URL(member.url()).pathname).toBe("/new");
         await expect
           .poll(() =>

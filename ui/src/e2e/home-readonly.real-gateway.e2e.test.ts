@@ -161,7 +161,7 @@ suite.define(() => {
         }
         const owner = pages[0]!;
         const reader = pages[1]!;
-        const button = reader.getByRole("button", { name: "Talk to your Home agent", exact: true });
+        const button = reader.getByRole("button", { name: "Open shared Team chat", exact: true });
         await button.waitFor({ state: "visible" });
         if (process.env.OPENCLAW_CAPTURE_UI_PROOF === "1" && (await button.isDisabled())) {
           const frame = await takeControlUiScreenshotFrame(

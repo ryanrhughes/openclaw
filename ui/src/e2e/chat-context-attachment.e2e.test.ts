@@ -81,7 +81,7 @@ suite.define(() => {
         await page.reload();
         await page.locator(".chat-context-attachment").first().waitFor();
         expect(await bubble.textContent()).not.toContain("Working context captured");
-        await page.getByRole("button", { name: "Talk to your Home agent", exact: true }).click();
+        await page.getByRole("button", { name: "Open shared Team chat", exact: true }).click();
         const home = page.locator("openclaw-home-session");
         await home.locator(".chat-bubble").filter({ hasText: text }).waitFor();
         expect(await home.locator(".chat-context-attachment").isVisible()).toBe(false);

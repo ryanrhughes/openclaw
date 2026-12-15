@@ -58,7 +58,7 @@ suite.define(() => {
       const dock = page.locator("openclaw-assistant-panel");
       const composer = dock.locator(".agent-chat__input");
       const textarea = composer.locator("textarea").first();
-      await page.getByRole("button", { name: "Talk to your Home agent", exact: true }).click();
+      await page.getByRole("button", { name: "Open shared Team chat", exact: true }).click();
       await textarea.waitFor();
       await page.getByRole("button", { name: "Open card", exact: true }).click();
       const chip = composer.locator(".chat-attachment-thumb", { hasText: card.title });

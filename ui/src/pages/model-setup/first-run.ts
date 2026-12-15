@@ -1,5 +1,5 @@
 import type { RouteLocation, RouterHistory } from "@openclaw/uirouter";
-import { isApplicationEntryPath, sameRouteLocation } from "../../app-route-paths.ts";
+import { isApplicationEntryPath, pathForRoute, sameRouteLocation } from "../../app-route-paths.ts";
 import type { ApplicationContext } from "../../app/context.ts";
 import { canCallGatewayMethod } from "../../lib/gateway-methods.ts";
 import { readSessionDefaults } from "../../lib/sessions/session-key.ts";
@@ -8,6 +8,7 @@ export function isDefaultChatLanding(location: RouteLocation, basePath: string):
   return (
     !new URLSearchParams(location.search + "&" + location.hash.slice(1)).has("session") &&
     (isApplicationEntryPath(location.pathname, basePath) ||
+      location.pathname.replace(/\/$/u, "") === pathForRoute("home", basePath) ||
       /^\/chat(?:\/main)?\/?$/u.test(location.pathname.slice(basePath.length)))
   );
 }

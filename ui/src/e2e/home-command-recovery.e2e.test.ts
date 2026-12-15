@@ -52,7 +52,7 @@ suite.define(() => {
           await page.evaluate(() => window.openclawControlUi?.navigate("sessions"));
           await page.waitForURL((url) => url.pathname.endsWith("/sessions"));
           await page.locator("openclaw-sessions-page").waitFor();
-          await page.getByRole("button", { name: "Talk to your Home agent", exact: true }).click();
+          await page.getByRole("button", { name: "Open shared Team chat", exact: true }).click();
           await dockComposer.waitFor({ state: "visible" });
           expect(new URL(page.url()).pathname).toBe("/sessions");
           expect(await composer.isVisible()).toBe(false);
