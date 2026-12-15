@@ -59,6 +59,7 @@ export type McpRequestOptions = {
 
 /** Trusted requester identity used to scope per-user MCP connections. */
 export type SessionMcpRequesterScope = {
+  requesterKind?: "gateway-profile";
   requesterSenderId: string;
   agentAccountId?: string;
   messageChannel?: string;
@@ -155,6 +156,7 @@ export type SessionMcpRuntimeManager = {
     manifestRegistry?: Pick<PluginManifestRegistry, "plugins">;
     /** Trusted sender id; required to materialize requester-scoped MCP servers. */
     requesterSenderId?: string | null;
+    requesterKind?: SessionMcpRequesterScope["requesterKind"];
     /** Turn-owned authority for the personal partition, never cached with a runtime. */
     assertRequesterCurrent?: () => void;
     agentAccountId?: string | null;

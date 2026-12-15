@@ -85,7 +85,9 @@ export function requesterMcpOAuthIdentity(
   // The requester tuple intentionally excludes session identity. Changing this
   // grammar would either leak credentials across principals or strand stored rows.
   const requesterHash = sha256Hex(
-    `${scope.messageChannel ?? ""}\0${scope.agentAccountId ?? ""}\0${scope.requesterSenderId}`,
+    scope.requesterKind === "gateway-profile"
+      ? `gateway-profile\0${scope.requesterSenderId}`
+      : `${scope.messageChannel ?? ""}\0${scope.agentAccountId ?? ""}\0${scope.requesterSenderId}`,
   );
   return {
     ...operator,

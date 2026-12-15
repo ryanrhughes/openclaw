@@ -266,6 +266,7 @@ export async function prepareMcpAppExtensionRuntime(options: GatewayRequestHandl
       agentDir: resolveAgentDir(cfg, agentId),
       cfg,
       requesterSenderId: requesterId,
+      requesterKind: requesterId ? "gateway-profile" : undefined,
       messageChannel: "webchat",
       toolOverrides: target.entry.toolOverrides,
     });
